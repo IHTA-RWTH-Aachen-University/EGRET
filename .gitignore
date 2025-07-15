@@ -1,0 +1,5 @@
+**__pycache__*
+.vscode/*
+.coverage
+docs/docstr_coverage_badge.svg
+**/dist/*

@@ -1,0 +1,78 @@
+site_name: EGRET
+
+theme:
+  name: material
+  features:
+    - navigation.path
+    - navigation.indexes
+    - search.suggest
+    - search.highlight
+    - navigation.top
+  palette:
+    - scheme: oldVA
+  logo: assets/egret.svg
+  favicon: assets/egret.svg
+  icon:
+    repo: fontawesome/brands/gitlab
+
+extra_css:
+  - css/custom.css
+
+copyright: Copyright &copy; 2025-present Pascal Palenda & Institute for Hearing Technology and Acoustics (IHTA), RWTH Aachen University
+
+extra:
+  social:
+    - icon: fontawesome/solid/globe
+      link: http://www.akustik.rwth-aachen.de
+      name: IHTA website
+    - icon: fontawesome/brands/gitlab
+      link: https://git.rwth-aachen.de/ihta/simulation/egret
+      name: IHTA gitlab repositories
+
+repo_name: EGRET
+repo_url: https://git.rwth-aachen.de/ihta/simulation/egret
+
+nav:
+  - Home: index.md
+
+markdown_extensions:
+  - footnotes
+  - toc:
+      toc_depth: 3
+  - attr_list
+  - admonition
+  - pymdownx.details
+  - pymdownx.superfences
+  - md_in_html
+  - pymdownx.arithmatex:
+      generic: true
+  - pymdownx.superfences
+
+plugins:
+  - markdown-exec
+  - mkdocstrings:
+      handlers: 
+        python:
+          paths: [src]
+          options:
+            docstring_options:
+              ignore_init_summary: true
+            docstring_section_style: list
+            filters: ["!^_"]
+            inherited_members: true
+            merge_init_into_class: true
+            separate_signature: true
+            show_root_heading: true
+            show_root_full_path: false
+            show_signature_annotations: true
+            show_source: false
+            show_symbol_type_heading: true
+            show_symbol_type_toc: true
+            signature_crossrefs: true
+            summary: true
+            unwrap_annotated: true
+  - api-autonav:
+      modules:
+        - src/egret
+      nav_section_title: "Developers"
+  - search

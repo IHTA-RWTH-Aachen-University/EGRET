@@ -1,0 +1,182 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "egret"
+dynamic = ["version"]
+description = "Engine for Geometric Reflection and Edge diffraction Transfer"
+readme = "README.md"
+requires-python = ">=3.9"
+license = "Apache-2.0"
+keywords = []
+authors = [
+    { name = "Pascal Palenda", email = "pascal.palenda@akustik.rwth-aachen.de" },
+]
+classifiers = [
+    "Development Status :: 1 - Planning",
+    "Programming Language :: Python",
+    "Programming Language :: Python :: 3.9",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Programming Language :: Python :: Implementation :: CPython",
+    "Programming Language :: Python :: Implementation :: PyPy",
+]
+dependencies = [
+    "pigeon[exe]",
+    "pelican_exe",
+]
+
+[project.optional-dependencies]
+dev = [
+    "coverage[toml]>=6.5",
+    "pytest",
+    "pytest-mock",
+    "ruff",
+    "bump-my-version",
+]
+
+[project.urls]
+Homepage = "https://git.rwth-aachen.de/ihta/simulation/egret#readme"
+Issues = "https://git.rwth-aachen.de/ihta/simulation/egret/issues"
+Source = "https://git.rwth-aachen.de/ihta/simulation/egret"
+
+[tool.hatch.version]
+path = "src/egret/__about__.py"
+
+[tool.hatch.envs.default]
+path = ".hatch"
+features = ["dev"]
+installer = "uv"
+
+[tool.hatch.envs.default.scripts]
+test = "pytest {args}"
+test-cov = "coverage run -m pytest tests {args}"
+cov-report = ["- coverage combine", "coverage report"]
+cov-report-html = [
+    "- coverage combine",
+    "coverage html -d cov-report-html",
+]
+cov = ["test-cov", "cov-report"]
+cov-html = ["test-cov", "cov-report-html"]
+ci-test = ["coverage run -m pytest --junitxml=report.xml --plots --runslow tests", "cov-report", "coverage xml"]
+
+[tool.hatch.envs.default.env-vars]
+UV_EXTRA_INDEX_URL = "https://git.rwth-aachen.de/api/v4/projects/109567/packages/pypi/simple"
+
+[[tool.hatch.envs.test.matrix]]
+python = ["3.9", "3.10", "3.11", "3.12", "3.13"]
+
+[tool.hatch.envs.types]
+extra-dependencies = ["mypy>=1.0.0", "scipy-stubs"]
+[tool.hatch.envs.types.scripts]
+check = "mypy --install-types --non-interactive {args:src/egret tests}"
+
+[tool.hatch.envs.docs]
+detached = true
+dependencies = [
+  "mkdocs",
+  "mkdocs-material",
+  "mkdocstrings[python]>=0.18",
+  "black",
+  "docstr-coverage",
+  "mkdocs-api-autonav",
+  "markdown-exec"
+]
+[tool.hatch.envs.docs.scripts]
+build = "mkdocs build"
+serve = "mkdocs serve"
+build-artifacts = "mkdocs build --no-directory-urls"
+doc-cov = "docstr-coverage src/egret -b docs --skip-file-doc --skip-init"
+
+[tool.ruff]
+target-version = "py39"
+line-length = 120
+
+[tool.ruff.lint]
+ignore = [
+    # Allow non-abstract empty methods in abstract base classes
+    "B027",
+    # Allow boolean positional values in function calls, like `dict.get(... True)`
+    "FBT003",
+    # Ignore checks for possible passwords
+    "S105",
+    "S106",
+    "S107",
+    # Ignore complexity
+    "C901",
+    "PLR0911",
+    "PLR0912",
+    "PLR0913",
+    "PLR0915",
+    # Okay to use random
+    "S311",
+]
+unfixable = [
+    # Don't touch unused imports
+    "F401",
+]
+
+[tool.ruff.lint.per-file-ignores]
+# Tests can use magic values, assertions, and relative imports
+"scripts/**/*" = ["S607", "T201", "INP001"]
+"tests/**/*" = ["PLR2004", "S101", "TID252", "SLF001"]
+
+[tool.ruff.lint.pyupgrade]
+keep-runtime-typing = true
+
+[tool.coverage.run]
+source_pkgs = ["egret"]
+branch = true
+parallel = true
+omit = ["src/egret/__about__.py"]
+
+[tool.coverage.paths]
+egret = ["src/egret"]
+tests = ["tests"]
+
+[tool.coverage.report]
+exclude_lines = ["no cov", "if __name__ == .__main__.:", "if TYPE_CHECKING:"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+[tool.bumpversion]
+current_version = "0.0.1"
+parse = """(?x)(?P<major>0|[1-9]\\d*)\\.(?P<minor>0|[1-9]\\d*)\\.(?P<patch>0|[1-9]\\d*)(?:-rc(?P<pre>0|[1-9]\\d*))?"""
+serialize = [
+    "{major}.{minor}.{patch}-rc{pre}",
+    "{major}.{minor}.{patch}",
+]
+search = "{current_version}"
+replace = "{new_version}"
+regex = true
+ignore_missing_version = false
+ignore_missing_files = false
+tag = true
+sign_tags = false
+tag_name = "v{new_version}"
+tag_message = "Bump version: {current_version} → {new_version}"
+allow_dirty = true
+commit = true
+message = "Bump version: {current_version} → {new_version}"
+commit_args = "-i CHANGELOG.md"
+setup_hooks = []
+post_commit_hooks = []
+pre_commit_hooks = ["hatch run py scripts/advance_changelog.py"]
+
+[[tool.bumpversion.files]]
+filename = "src/egret/__about__.py"
+search = "__version__ = \"{current_version}\""
+replace = "__version__ = \"{new_version}\""
+
+[tool.uv.sources]
+pelican_exe = { index = "ihta-package-registry" }
+pigeon = { index = "ihta-package-registry" }
+pigeon_exe = { index = "ihta-package-registry" }
+
+[[tool.uv.index]]
+name = "ihta-package-registry"
+url = "https://git.rwth-aachen.de/api/v4/projects/109567/packages/pypi/simple"
