@@ -11,11 +11,11 @@ import pyfar as pf
 import pytest
 import xarray as xr
 
-import egret.simulation_engine as engine
+import egret
 
 
 def test_simulation_engine_init_default():
-    sim_engine = engine.SimulationEngine()
+    sim_engine = egret.SimulationEngine()
     assert sim_engine.config is not None
     assert sim_engine._temp_dir is not None
     assert sim_engine.working_dir is not None
@@ -23,12 +23,12 @@ def test_simulation_engine_init_default():
 
 
 def test_simulation_engine_init_custom_config():
-    custom_config = engine.SimulationConfig(
+    custom_config = egret.SimulationConfig(
         reflection_order=2,
         diffraction_order=2,
         combined_order=2,
     )
-    sim_engine = engine.SimulationEngine(config=custom_config)
+    sim_engine = egret.SimulationEngine(config=custom_config)
     assert sim_engine.config is not None
     assert sim_engine.config.reflection_order == 2
     assert sim_engine.config.diffraction_order == 2
@@ -36,7 +36,7 @@ def test_simulation_engine_init_custom_config():
 
 
 def test_simulation_engine_working_directory():
-    sim_engine = engine.SimulationEngine(working_dir=Path("custom_working_dir"))
+    sim_engine = egret.SimulationEngine(working_dir=Path("custom_working_dir"))
     assert sim_engine.working_dir is not None
     assert sim_engine.working_dir == Path("custom_working_dir")
 
@@ -46,11 +46,11 @@ def test_simulation_engine_database_resolve(tmpdir):
     directivity_db = Path(tmpdir) / "test_directivities"
     material_db.mkdir(parents=True, exist_ok=True)
     directivity_db.mkdir(parents=True, exist_ok=True)
-    sim_config = engine.SimulationConfig(
+    sim_config = egret.SimulationConfig(
         material_database=material_db,
         directivity_database=directivity_db,
     )
-    sim_engine = engine.SimulationEngine(config=sim_config)
+    sim_engine = egret.SimulationEngine(config=sim_config)
 
     assert sim_engine.config.material_database == material_db
     assert sim_engine.config.directivity_database == directivity_db
@@ -59,18 +59,18 @@ def test_simulation_engine_database_resolve(tmpdir):
 def test_simulation_engine_database_not_exist(tmpdir):
     material_db = Path(tmpdir) / "non_existent_materials"
     directivity_db = Path(tmpdir) / "non_existent_directivities"
-    sim_config = engine.SimulationConfig(
+    sim_config = egret.SimulationConfig(
         material_database=material_db,
         directivity_database=directivity_db,
     )
 
     with pytest.raises(FileNotFoundError, match="Material database does not exist"):
-        engine.SimulationEngine(config=sim_config)
+        egret.SimulationEngine(config=sim_config)
 
     material_db.mkdir(parents=True, exist_ok=True)
 
     with pytest.raises(FileNotFoundError, match="Directivity database does not exist"):
-        engine.SimulationEngine(config=sim_config)
+        egret.SimulationEngine(config=sim_config)
 
 
 def test_simulation_engine__run_path_simulation(mocker, tmpdir):
@@ -80,7 +80,7 @@ def test_simulation_engine__run_path_simulation(mocker, tmpdir):
     material_database.mkdir(parents=True, exist_ok=True)
     directivity_database.mkdir(parents=True, exist_ok=True)
 
-    sim_config = engine.SimulationConfig()
+    sim_config = egret.SimulationConfig()
     sim_config.combined_order = 2
     sim_config.reflection_order = 2
     sim_config.diffraction_order = 2
@@ -88,7 +88,7 @@ def test_simulation_engine__run_path_simulation(mocker, tmpdir):
     sim_config.material_database = material_database
     sim_config.directivity_database = directivity_database
 
-    sim_engine = engine.SimulationEngine(config=sim_config, working_dir=working_dir)
+    sim_engine = egret.SimulationEngine(config=sim_config, working_dir=working_dir)
     input_file = "test_input.blend"
 
     mock_project = mocker.patch("egret.simulation_engine.pigeon.PigeonProject")
@@ -132,11 +132,11 @@ def test_simulation_engine__run_propagation_simulation(mocker, tmpdir):
     mock_longest_path.return_value = 100.0
 
     working_dir = Path(tmpdir)
-    sim_config = engine.SimulationConfig()
+    sim_config = egret.SimulationConfig()
     sim_config.pelican_config = None
     sim_config.sampling_rate = 96000
 
-    sim_engine = engine.SimulationEngine(config=sim_config, working_dir=working_dir)
+    sim_engine = egret.SimulationEngine(config=sim_config, working_dir=working_dir)
 
     with warnings.catch_warnings(record=True) as w:
         warnings.simplefilter("always")
@@ -145,7 +145,7 @@ def test_simulation_engine__run_propagation_simulation(mocker, tmpdir):
     assert sim_engine.config.pelican_config is not None
     assert (
         sim_engine.config.pelican_config.simulation_parameters["bins"]
-        > engine.PelicanConfig().simulation_parameters["bins"]
+        > egret.PelicanConfig().simulation_parameters["bins"]
     )
     assert sim_engine.config.pelican_config.simulation_parameters["sampling_rate"] == 96000
 
@@ -186,7 +186,7 @@ def test_simulation_engine__run_propagation_simulation_unsupported_pelican_resul
     mock_longest_path = mocker.patch("egret.simulation_engine.SimulationEngine._determine_longest_path")
     mock_longest_path.return_value = 100.0
 
-    sim_engine = engine.SimulationEngine()
+    sim_engine = egret.SimulationEngine()
 
     with warnings.catch_warnings(record=True) as w:
         warnings.simplefilter("always")
@@ -223,7 +223,7 @@ def test_simulation_engine__determine_longest_path(mocker):
     mocked_input_file.exists.return_value = True
     mocked_input_file.open = mocker.mock_open(read_data=json.dumps(test_data))
 
-    longest_path = engine.SimulationEngine._determine_longest_path(mocked_input_file)
+    longest_path = egret.SimulationEngine._determine_longest_path(mocked_input_file)
     assert longest_path == 20.0
 
 
@@ -232,26 +232,36 @@ def test_simulation_engine__determine_longest_path_file_not_found(mocker):
     mocked_input_file.exists.return_value = False
 
     with pytest.raises(FileNotFoundError):
-        engine.SimulationEngine._determine_longest_path(mocked_input_file)
+        egret.SimulationEngine._determine_longest_path(mocked_input_file)
 
 
 def test_simulation_engine_run_simulation(tmpdir):
     resource_dir = Path(__file__).parent / "resources"
     input_file = resource_dir / "ground.blend"
 
-    sim_engine = engine.SimulationEngine(working_dir=Path(tmpdir))
+    sim_engine = egret.SimulationEngine(working_dir=Path(tmpdir))
 
-    result = sim_engine.run_simulation(input_file)
+    source = egret.Source(
+        name="foo",
+        position=(0, 1, 0),
+    )
+    receiver = egret.Receiver(
+        name="bar",
+        position=(1, 0, 0),
+    )
+
+    result = sim_engine.run_simulation(input_file, sources=[source], receivers=[receiver])
 
     assert isinstance(result, pf.Signal)
-    assert result.cshape == (1, 2)
+    assert result.cshape == (2, 3)
+    # TODO: do a quick check of the result data
 
 
 def test_simulation_engine_run_simulation__run_path_failure(mocker):
     mock_run_path_simulation = mocker.patch("egret.simulation_engine.SimulationEngine._run_path_simulation")
     mock_run_path_simulation.return_value = None
 
-    sim_engine = engine.SimulationEngine()
+    sim_engine = egret.SimulationEngine()
 
     with pytest.raises(FileNotFoundError, match="Propagation paths file not found"):
         sim_engine.run_simulation(Path("non_existent.blend"))
