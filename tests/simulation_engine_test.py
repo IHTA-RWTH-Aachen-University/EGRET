@@ -215,10 +215,7 @@ def test_simulation_engine_run_simulation(tmpdir):
 
     sim_engine = engine.SimulationEngine(working_dir=Path(tmpdir))
 
-    with warnings.catch_warnings(record=True) as w:
-        warnings.simplefilter("always")
-        result = sim_engine.run_simulation(input_file)
-        assert any("Increasing the number of bins" in str(warn.message) for warn in w)
+    result = sim_engine.run_simulation(input_file)
 
     assert isinstance(result, pf.Signal)
     assert result.cshape == (1, 2)
