@@ -329,6 +329,11 @@ class SimulationEngine:
             FileNotFoundError: If the propagation paths file does not exist.
         """
         longest_path = 0.0
+
+        if not propagation_paths_file.exists():
+            msg = f"Propagation paths file not found: {propagation_paths_file}"
+            raise FileNotFoundError(msg)
+
         # open the propagation paths file as a json file
         with propagation_paths_file.open("r") as f:
             data = json.load(f)
