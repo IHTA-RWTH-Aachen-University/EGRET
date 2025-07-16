@@ -7,6 +7,7 @@
 from __future__ import annotations
 
 import json
+import logging
 import subprocess
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
@@ -18,6 +19,10 @@ import pigeon
 import pyfar as pf
 import xarray as xr
 from pelican_exe import EXECUTABLE_PATH as PELICAN_EXE_PATH
+
+from egret._detail.std_redirect import CaptureStderr, CaptureStdout
+
+logger = logging.getLogger(__name__)
 
 
 @dataclass
@@ -250,7 +255,13 @@ class SimulationEngine:
 
         project = pigeon.PigeonProject(working_dir=self.working_dir, config=pigeon_config)
 
-        project.run()
+        with CaptureStdout() as capture, CaptureStderr() as capture_err:
+            project.run()
+
+        if capture.lines.queue:
+            logger.debug("Pigeon output:\n%s", "".join(capture.lines.queue))
+        if capture_err.lines.queue:
+            logger.error("Blender error output: %s", "".join(capture_err.lines.queue))
 
         return result_file
 
@@ -290,7 +301,7 @@ class SimulationEngine:
 
         propagation_result_file = self.working_dir / "propagation_filters.nc"
 
-        subprocess.run(
+        captured_output = subprocess.run(
             [
                 PELICAN_EXE_PATH,
                 "-c",
@@ -302,7 +313,12 @@ class SimulationEngine:
                 propagation_paths_file,
             ],
             check=True,
+            capture_output=True,
         )
+        if captured_output.stderr:
+            logger.error("Pelican error output: %s", captured_output.stderr.decode("utf-8"))
+        if captured_output.stdout:
+            logger.debug("Pelican output:\n%s", captured_output.stdout.decode("utf-8"))
 
         result_data = xr.open_dataset(propagation_result_file)
 
