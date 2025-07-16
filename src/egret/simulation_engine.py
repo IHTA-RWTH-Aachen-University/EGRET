@@ -362,8 +362,8 @@ class SimulationEngine:
             interaction_points = [anchor.get("interaction_point", [0.0, 0.0, 0.0]) for anchor in anchors]
 
             # calculate the sum  of  the euclidean distances of the interaction points
-            interaction_points = np.array(interaction_points)
-            if interaction_points.size > 0:
-                longest_path = max(longest_path, np.linalg.norm(interaction_points, axis=1).sum())
+            interaction_point_matrix = np.array(interaction_points)
+            if interaction_point_matrix.size > 0:
+                longest_path = max(longest_path, np.linalg.norm(interaction_point_matrix, axis=1).sum())
 
         return longest_path

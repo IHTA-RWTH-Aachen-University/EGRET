@@ -188,5 +188,6 @@ url = "https://git.rwth-aachen.de/api/v4/projects/109567/packages/pypi/simple"
 module = [
     "pigeon",
     "pelican_exe",
+    "pyfar",
 ]
 ignore_missing_imports = true
