@@ -198,6 +198,11 @@ def test_simulation_engine__run_propagation_simulation_unsupported_pelican_resul
 def test_simulation_engine__determine_longest_path(mocker):
     test_data = {
         "propagation_paths": [
+            {  # Single interaction point, should not cause errors
+                "propagation_anchors": [
+                    {"interaction_point": [0.0, 0.0, 0.0]},
+                ]
+            },
             {
                 "propagation_anchors": [
                     {"interaction_point": [0.0, 0.0, 0.0]},
