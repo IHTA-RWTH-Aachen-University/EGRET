@@ -61,7 +61,7 @@ cov-report-html = [
 ]
 cov = ["test-cov", "cov-report"]
 cov-html = ["test-cov", "cov-report-html"]
-ci-test = ["coverage run -m pytest --junitxml=report.xml --plots --runslow tests", "cov-report", "coverage xml"]
+ci-test = ["coverage run -m pytest --junitxml=report.xml tests", "cov-report", "coverage xml"]
 
 [tool.hatch.envs.default.env-vars]
 UV_EXTRA_INDEX_URL = "https://git.rwth-aachen.de/api/v4/projects/109567/packages/pypi/simple"
