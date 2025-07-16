@@ -187,6 +187,7 @@ url = "https://git.rwth-aachen.de/api/v4/projects/109567/packages/pypi/simple"
 [[tool.mypy.overrides]]
 module = [
     "pigeon",
+    "pigeon.pigeon_config",
     "pelican_exe",
     "pyfar",
 ]
