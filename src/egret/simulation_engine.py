@@ -2,6 +2,8 @@
 #
 # SPDX-License-Identifier: Apache-2.0
 
+"""Simulation engine for running propagation simulations using PIGEON and PELICAN."""
+
 from __future__ import annotations
 
 import json
@@ -84,21 +86,78 @@ class PelicanConfig:
 
 @dataclass
 class SimulationConfig:
+    """Configuration for the simulation engine."""
+
     reflection_order: int = 1
+    """Maximum reflection order for the simulation."""
     diffraction_order: int = 1
+    """Maximum diffraction order for the simulation."""
     combined_order: int = 1
+    """Maximum combined order for the simulation."""
 
     visualization_file: Path | None = None
+    """File to export the visualization of the propagation paths.
+
+    If set to None, no visualization will be exported.
+    The file will be created in the working directory.
+    """
 
     sampling_rate: int = 44100
+    """Sampling rate for the simulation in Hz."""
 
     material_database: Path | None = None
+    """Path to the material database.
+
+    If set to None, a default material database will be created in the working directory.
+    The default database will be created in a folder named 'material_database'.
+
+    If a relative path is provided, it will be resolved relative to the current working directory.
+    If an absolute path is provided, it will be used as is.
+    """
     directivity_database: Path | None = None
+    """Path to the directivity database.
+
+    If set to None, a default directivity database will be created in the working directory.
+    The default database will be created in a folder named 'directivity_database'.
+
+    If a relative path is provided, it will be resolved relative to the current working directory.
+    If an absolute path is provided, it will be used as is.
+    """
 
     pelican_config: PelicanConfig | None = field(default_factory=lambda: PelicanConfig())
+    """Configuration for the Pelican propagation simulation."""
 
 
 class SimulationEngine:
+    """Engine for running the simulation.
+
+    This class is responsible for running the simulation using PIGEON and PELICAN libraries.
+    It handles the configuration, running the path simulation, and running the propagation simulation.
+    The results of the simulation are returned as a `pyfar.Signal` object.
+
+    If no working directory is provided, a temporary directory will be created for the simulation.
+    The temporary directory will be deleted when the `SimulationEngine` instance is deleted.
+    If a working directory is provided, it will be created if it does not exist and used for the simulation.
+    """
+
+    _temp_dir: TemporaryDirectory | None = None
+    """Temporary directory for the simulation.
+
+    This directory is created if no working directory is provided.
+    It will be deleted when the `SimulationEngine` instance is deleted.
+    """
+    working_dir: Path
+    """Working directory for the simulation.
+
+    This directory is created if it does not exist.
+    """
+    config: SimulationConfig
+    """Configuration for the simulation engine.
+
+    This configuration is used to set up the simulation parameters, such as reflection order, diffraction order, etc.
+    If no configuration is provided, a default configuration will be used.
+    """
+
     def __init__(
         self,
         config: SimulationConfig | None = None,
@@ -131,6 +190,23 @@ class SimulationEngine:
             self.config.directivity_database.mkdir(parents=True, exist_ok=True)
 
     def run_simulation(self, input_geometry: Path | str) -> pf.Signal:
+        """Run the configured simulation with the given input geometry.
+
+        As PIGEON is configured with the Blender option, the input geometry can be a Blender file (.blend).
+
+        For the PELICAN simulation, if the configured number of bins is less than the required number of bins, it will be increased to an appropriate value.
+
+        Todo:
+            - If not a Blender file is provided, in the current implementation, no sound sources and receivers are defined.
+
+        Args:
+            input_geometry: Path to the input geometry file (e.g., a 3D model file).
+        Returns:
+            The result of the simulation as a `pyfar.Signal`.
+        Raises:
+            FileNotFoundError: If the propagation paths file is not found after running the path simulation
+            ValueError: If the propagation result file does not contain the 'impulse_response' variable.
+        """
         result_file = self._run_path_simulation(input_geometry)
 
         if result_file is None or not result_file.exists():
@@ -140,6 +216,16 @@ class SimulationEngine:
         return self._run_propagation_simulation(result_file)
 
     def _run_path_simulation(self, input_geometry: Path | str) -> Path:
+        """Run the path simulation using PIGEON.
+
+        Args:
+            input_geometry: Path to the input geometry file (e.g., a 3D model file).
+        Returns:
+            Path to the resulting propagation paths file.
+        Raises:
+            FileNotFoundError: If the input geometry file does not exist.
+            ValueError: If the input geometry file is not a valid path.
+        """
         if isinstance(input_geometry, str):
             input_geometry = Path(input_geometry)
 
@@ -169,6 +255,16 @@ class SimulationEngine:
         return result_file
 
     def _run_propagation_simulation(self, propagation_paths_file: Path) -> pf.Signal:
+        """Run the propagation simulation using PELICAN.
+
+        Args:
+            propagation_paths_file: Path to the propagation paths file generated by the path simulation.
+        Returns:
+            The result of the propagation simulation as a `pyfar.Signal`.
+        Raises:
+            FileNotFoundError: If the propagation paths file does not exist.
+            ValueError: If the propagation result file does not contain the 'impulse_response' variable
+        """
         if self.config.pelican_config is None:
             self.config.pelican_config = PelicanConfig()
 
@@ -223,6 +319,15 @@ class SimulationEngine:
         )
 
     def _determine_longest_path(self, propagation_paths_file: Path) -> float:
+        """Determine the longest propagation path from the propagation paths file.
+
+        Args:
+            propagation_paths_file: Path to the propagation paths file.
+        Returns:
+            The longest propagation path in meters.
+        Raises:
+            FileNotFoundError: If the propagation paths file does not exist.
+        """
         longest_path = 0.0
         # open the propagation paths file as a json file
         with propagation_paths_file.open("r") as f:
