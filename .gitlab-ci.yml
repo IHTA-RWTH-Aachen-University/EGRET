@@ -90,6 +90,7 @@ doc-build:
 
 pages:
   stage: build
+  needs: [doc-build]
   script:
     - mv site public
   artifacts:
