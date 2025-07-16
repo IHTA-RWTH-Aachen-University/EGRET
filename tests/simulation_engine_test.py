@@ -2,8 +2,233 @@
 #
 # SPDX-License-Identifier: Apache-2.0
 
+import json
+import warnings
+from pathlib import Path
+
+import numpy as np
+import pyfar as pf
+import pytest
+import xarray as xr
+
 import egret.simulation_engine as engine
 
 
-def test_dummy():
-    assert engine is not None
+def test_simulation_engine_init_default():
+    sim_engine = engine.SimulationEngine()
+    assert sim_engine.config is not None
+    assert sim_engine._temp_dir is not None
+    assert sim_engine.working_dir is not None
+    assert sim_engine.working_dir == Path(sim_engine._temp_dir.name)
+
+
+def test_simulation_engine_init_custom_config():
+    custom_config = engine.SimulationConfig(
+        reflection_order=2,
+        diffraction_order=2,
+        combined_order=2,
+    )
+    sim_engine = engine.SimulationEngine(config=custom_config)
+    assert sim_engine.config is not None
+    assert sim_engine.config.reflection_order == 2
+    assert sim_engine.config.diffraction_order == 2
+    assert sim_engine.config.combined_order == 2
+
+
+def test_simulation_engine_working_directory():
+    sim_engine = engine.SimulationEngine(working_dir=Path("custom_working_dir"))
+    assert sim_engine.working_dir is not None
+    assert sim_engine.working_dir == Path("custom_working_dir")
+
+
+def test_simulation_engine_database_resolve(tmpdir):
+    sim_config = engine.SimulationConfig(
+        material_database=Path(tmpdir) / "test_materials",
+        directivity_database=Path("test_directivities"),
+    )
+    sim_engine = engine.SimulationEngine(config=sim_config)
+
+    assert sim_engine.config.material_database == Path(tmpdir) / "test_materials"
+    assert sim_engine.config.directivity_database == Path.cwd() / "test_directivities"
+
+
+def test_simulation_engine__run_path_simulation(mocker, tmpdir):
+    working_dir = Path(tmpdir) / "test_working_dir"
+    material_database = Path(tmpdir) / "test_materials"
+    directivity_database = Path(tmpdir) / "test_directivities"
+    material_database.mkdir(parents=True, exist_ok=True)
+    directivity_database.mkdir(parents=True, exist_ok=True)
+
+    sim_config = engine.SimulationConfig()
+    sim_config.combined_order = 2
+    sim_config.reflection_order = 2
+    sim_config.diffraction_order = 2
+    sim_config.visualization_file = Path("test_visualization.blend")
+    sim_config.material_database = material_database
+    sim_config.directivity_database = directivity_database
+
+    sim_engine = engine.SimulationEngine(config=sim_config, working_dir=working_dir)
+    input_file = "test_input.blend"
+
+    mock_project = mocker.patch("egret.simulation_engine.pigeon.PigeonProject")
+    mock_run = mock_project.return_value.run
+
+    result = sim_engine._run_path_simulation(input_file)
+    assert result == working_dir / "propagation_path.json"
+
+    assert mock_run.call_count == 1
+    assert mock_project.call_count == 1
+    call_args = mock_project.call_args
+
+    assert call_args.kwargs["working_dir"] == sim_engine.working_dir
+    pigeon_config = call_args.kwargs["config"]
+    assert pigeon_config is not None
+    assert pigeon_config.combined_order == 2
+    assert pigeon_config.reflection_order == 2
+    assert pigeon_config.diffraction_order == 2
+    assert pigeon_config.export_visualization
+    assert pigeon_config.visualization_file == Path("test_visualization.blend")
+    assert pigeon_config.material_database == material_database
+    assert pigeon_config.directivity_database == directivity_database
+
+
+def test_simulation_engine__run_propagation_simulation(mocker, tmpdir):
+    mock_subprocess = mocker.patch("egret.simulation_engine.subprocess.run")
+    mock_subprocess.return_value.stdout = b"Simulation completed successfully."
+    mock_subprocess.return_value.stderr = b"Error during simulation."
+    mock_subprocess.return_value.returncode = 0
+
+    mock_xr_open = mocker.patch("egret.simulation_engine.xr.open_dataset")
+    test_data = np.random.rand(1024, 2, 4)
+    mock_xr_open.return_value = xr.Dataset(
+        {
+            "impulse_response": (["T", "R", "S"], test_data),
+            "sampling_rate": np.array([2000]),
+        }
+    )
+
+    mock_longest_path = mocker.patch("egret.simulation_engine.SimulationEngine._determine_longest_path")
+    mock_longest_path.return_value = 100.0
+
+    working_dir = Path(tmpdir)
+    sim_config = engine.SimulationConfig()
+    sim_config.pelican_config = None
+    sim_config.sampling_rate = 96000
+
+    sim_engine = engine.SimulationEngine(config=sim_config, working_dir=working_dir)
+
+    with warnings.catch_warnings(record=True) as w:
+        warnings.simplefilter("always")
+        result = sim_engine._run_propagation_simulation(Path("foobar"))
+        assert any("Increasing the number of bins" in str(warn.message) for warn in w)
+    assert sim_engine.config.pelican_config is not None
+    assert (
+        sim_engine.config.pelican_config.simulation_parameters["bins"]
+        > engine.PelicanConfig().simulation_parameters["bins"]
+    )
+    assert sim_engine.config.pelican_config.simulation_parameters["sampling_rate"] == 96000
+
+    assert mock_subprocess.call_count == 1
+    subprocess_cmds = mock_subprocess.call_args.args[0]
+    # check that there is a "-c" argument with the pelican config file
+    assert "-c" in subprocess_cmds
+    # check that after the "-c" argument there is the pelican config file
+    pelican_config_file = working_dir / "pelican_config.json"
+    assert pelican_config_file in subprocess_cmds
+    assert pelican_config_file.exists()
+
+    assert mock_xr_open.call_count == 1
+    assert mock_longest_path.call_count == 1
+
+    assert result is not None
+    assert isinstance(result, pf.Signal)
+    np.testing.assert_allclose(result.time, test_data)
+
+
+def test_simulation_engine__run_propagation_simulation_unsupported_pelican_result(
+    mocker,
+):
+    mock_subprocess = mocker.patch("egret.simulation_engine.subprocess.run")
+    mock_subprocess.return_value.stdout = b"Simulation completed successfully."
+    mock_subprocess.return_value.stderr = b"Error during simulation."
+    mock_subprocess.return_value.returncode = 0
+
+    mock_xr_open = mocker.patch("egret.simulation_engine.xr.open_dataset")
+    test_data = np.random.rand(1024, 2, 4)
+    mock_xr_open.return_value = xr.Dataset(
+        {
+            "not_impulse_response": (["T", "R", "S"], test_data),
+            "sampling_rate": np.array([2000]),
+        }
+    )
+
+    mock_longest_path = mocker.patch("egret.simulation_engine.SimulationEngine._determine_longest_path")
+    mock_longest_path.return_value = 100.0
+
+    sim_engine = engine.SimulationEngine()
+
+    with warnings.catch_warnings(record=True) as w:
+        warnings.simplefilter("always")
+        with pytest.raises(ValueError, match="does not contain the 'impulse_response' variable"):
+            sim_engine._run_propagation_simulation(Path("foobar"))
+        assert any("Increasing the number of bins" in str(warn.message) for warn in w)
+
+
+def test_simulation_engine__determine_longest_path(mocker):
+    test_data = {
+        "propagation_paths": [
+            {
+                "propagation_anchors": [
+                    {"interaction_point": [0.0, 0.0, 0.0]},
+                    {"interaction_point": [10.0, 0.0, 0.0]},
+                ]
+            },
+            {
+                "propagation_anchors": [
+                    {"interaction_point": [0.0, 0.0, 0.0]},
+                    {"interaction_point": [10.0, 0.0, 0.0]},
+                    {"interaction_point": [10.0, 10.0, 0.0]},
+                ]
+            },
+        ]
+    }
+
+    mocked_input_file = mocker.Mock()
+    mocked_input_file.exists.return_value = True
+    mocked_input_file.open = mocker.mock_open(read_data=json.dumps(test_data))
+
+    longest_path = engine.SimulationEngine._determine_longest_path(mocked_input_file)
+    assert longest_path == 20.0
+
+
+def test_simulation_engine__determine_longest_path_file_not_found(mocker):
+    mocked_input_file = mocker.Mock()
+    mocked_input_file.exists.return_value = False
+
+    with pytest.raises(FileNotFoundError):
+        engine.SimulationEngine._determine_longest_path(mocked_input_file)
+
+
+def test_simulation_engine_run_simulation(tmpdir):
+    resource_dir = Path(__file__).parent / "resources"
+    input_file = resource_dir / "ground.blend"
+
+    sim_engine = engine.SimulationEngine(working_dir=Path(tmpdir))
+
+    with warnings.catch_warnings(record=True) as w:
+        warnings.simplefilter("always")
+        result = sim_engine.run_simulation(input_file)
+        assert any("Increasing the number of bins" in str(warn.message) for warn in w)
+
+    assert isinstance(result, pf.Signal)
+    assert result.cshape == (1, 2)
+
+
+def test_simulation_engine_run_simulation__run_path_failure(mocker):
+    mock_run_path_simulation = mocker.patch("egret.simulation_engine.SimulationEngine._run_path_simulation")
+    mock_run_path_simulation.return_value = None
+
+    sim_engine = engine.SimulationEngine()
+
+    with pytest.raises(FileNotFoundError, match="Propagation paths file not found"):
+        sim_engine.run_simulation(Path("non_existent.blend"))
