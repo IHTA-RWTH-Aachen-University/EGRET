@@ -42,14 +42,35 @@ def test_simulation_engine_working_directory():
 
 
 def test_simulation_engine_database_resolve(tmpdir):
+    material_db = Path(tmpdir) / "test_materials"
+    directivity_db = Path(tmpdir) / "test_directivities"
+    material_db.mkdir(parents=True, exist_ok=True)
+    directivity_db.mkdir(parents=True, exist_ok=True)
     sim_config = engine.SimulationConfig(
-        material_database=Path(tmpdir) / "test_materials",
-        directivity_database=Path("test_directivities"),
+        material_database=material_db,
+        directivity_database=directivity_db,
     )
     sim_engine = engine.SimulationEngine(config=sim_config)
 
-    assert sim_engine.config.material_database == Path(tmpdir) / "test_materials"
-    assert sim_engine.config.directivity_database == Path.cwd() / "test_directivities"
+    assert sim_engine.config.material_database == material_db
+    assert sim_engine.config.directivity_database == directivity_db
+
+
+def test_simulation_engine_database_not_exist(tmpdir):
+    material_db = Path(tmpdir) / "non_existent_materials"
+    directivity_db = Path(tmpdir) / "non_existent_directivities"
+    sim_config = engine.SimulationConfig(
+        material_database=material_db,
+        directivity_database=directivity_db,
+    )
+
+    with pytest.raises(FileNotFoundError, match="Material database does not exist"):
+        engine.SimulationEngine(config=sim_config)
+
+    material_db.mkdir(parents=True, exist_ok=True)
+
+    with pytest.raises(FileNotFoundError, match="Directivity database does not exist"):
+        engine.SimulationEngine(config=sim_config)
 
 
 def test_simulation_engine__run_path_simulation(mocker, tmpdir):

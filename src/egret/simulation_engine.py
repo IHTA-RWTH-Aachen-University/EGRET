@@ -180,19 +180,27 @@ class SimulationEngine:
             self._temp_dir = None
             self.working_dir = Path(working_dir)
 
-        if self.config.material_database and not self.config.material_database.is_absolute():
-            self.config.material_database = Path.cwd() / self.config.material_database
+        if self.config.material_database and not self.config.material_database.exists():
+            msg = f"Material database does not exist: {self.config.material_database}"
+            raise FileNotFoundError(msg)
 
-        if self.config.directivity_database and not self.config.directivity_database.is_absolute():
-            self.config.directivity_database = Path.cwd() / self.config.directivity_database
+        if self.config.directivity_database and not self.config.directivity_database.exists():
+            msg = f"Directivity database does not exist: {self.config.directivity_database}"
+            raise FileNotFoundError(msg)
 
-        if not self.config.material_database or not self.config.material_database.exists():
+        if not self.config.material_database:
             self.config.material_database = self.working_dir / "material_database"
             self.config.material_database.mkdir(parents=True, exist_ok=True)
 
-        if not self.config.directivity_database or not self.config.directivity_database.exists():
+        if not self.config.directivity_database:
             self.config.directivity_database = self.working_dir / "directivity_database"
             self.config.directivity_database.mkdir(parents=True, exist_ok=True)
+
+        if not self.config.material_database.is_absolute():
+            self.config.material_database = Path.cwd() / self.config.material_database
+
+        if not self.config.directivity_database.is_absolute():
+            self.config.directivity_database = Path.cwd() / self.config.directivity_database
 
     def run_simulation(self, input_geometry: Path | str) -> pf.Signal:
         """Run the configured simulation with the given input geometry.
