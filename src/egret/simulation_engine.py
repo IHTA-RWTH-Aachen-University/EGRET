@@ -33,7 +33,7 @@ class PelicanConfig:
 
     simulation_parameters: dict[str, Any] = field(
         default_factory=lambda: {
-            "bins": 129,
+            "bins": 2**10 + 1,
             "speed_of_sound": 343.0,
             "sampling_rate": 44100.0,
             "eps_precision": 1e-6,
