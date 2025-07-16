@@ -334,7 +334,8 @@ class SimulationEngine:
             sampling_rate=sampling_rate,
         )
 
-    def _determine_longest_path(self, propagation_paths_file: Path) -> float:
+    @staticmethod
+    def _determine_longest_path(propagation_paths_file: Path) -> float:
         """Determine the longest propagation path from the propagation paths file.
 
         Args:
