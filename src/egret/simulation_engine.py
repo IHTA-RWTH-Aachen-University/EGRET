@@ -202,15 +202,18 @@ class SimulationEngine:
         if not self.config.directivity_database.is_absolute():
             self.config.directivity_database = Path.cwd() / self.config.directivity_database
 
-    def run_simulation(self, input_geometry: Path | str) -> pf.Signal:
+    def run_simulation(
+        self,
+        input_geometry: Path | str,
+        *,
+        sources: list[pigeon.PigeonSource] | None = None,
+        receivers: list[pigeon.PigeonReceiver] | None = None,
+    ) -> pf.Signal:
         """Run the configured simulation with the given input geometry.
 
         As PIGEON is configured with the Blender option, the input geometry can be a Blender file (.blend).
 
         For the PELICAN simulation, if the configured number of bins is less than the required number of bins, it will be increased to an appropriate value.
-
-        Todo:
-            - If not a Blender file is provided, in the current implementation, no sound sources and receivers are defined.
 
         Args:
             input_geometry: Path to the input geometry file (e.g., a 3D model file).
@@ -220,7 +223,7 @@ class SimulationEngine:
             FileNotFoundError: If the propagation paths file is not found after running the path simulation
             ValueError: If the propagation result file does not contain the 'impulse_response' variable.
         """
-        result_file = self._run_path_simulation(input_geometry)
+        result_file = self._run_path_simulation(input_geometry, sources=sources, receivers=receivers)
 
         if result_file is None or not result_file.exists():
             msg = f"Propagation paths file not found: {result_file}"
@@ -228,7 +231,13 @@ class SimulationEngine:
 
         return self._run_propagation_simulation(result_file)
 
-    def _run_path_simulation(self, input_geometry: Path | str) -> Path:
+    def _run_path_simulation(
+        self,
+        input_geometry: Path | str,
+        *,
+        sources: list[pigeon.PigeonSource] | None = None,
+        receivers: list[pigeon.PigeonReceiver] | None = None,
+    ) -> Path:
         """Run the path simulation using PIGEON.
 
         Args:
@@ -260,6 +269,12 @@ class SimulationEngine:
 
         result_file = self.working_dir / "propagation_path.json"
         pigeon_config.result_file = result_file
+
+        if sources is not None:
+            pigeon_config.sources = sources
+
+        if receivers is not None:
+            pigeon_config.receivers = receivers
 
         project = pigeon.PigeonProject(working_dir=self.working_dir, config=pigeon_config)
 
