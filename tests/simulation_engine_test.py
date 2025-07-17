@@ -252,7 +252,7 @@ def test_simulation_engine_run_simulation(tmpdir):
         position=(1, 0, 0),
     )
 
-    result = sim_engine.run_simulation(input_file, sources=[source], receivers=[receiver])
+    result = sim_engine.run_simulation_as_signal(input_file, sources=[source], receivers=[receiver])
 
     assert isinstance(result[0], pf.Signal)
     assert result[0].cshape == (2, 3)
@@ -285,4 +285,4 @@ def test_simulation_engine_run_simulation__run_path_failure(mocker):
     sim_engine = egret.SimulationEngine()
 
     with pytest.raises(FileNotFoundError, match="Propagation paths file not found"):
-        sim_engine.run_simulation(Path("non_existent.blend"))
+        sim_engine.run_simulation_as_signal(Path("non_existent.blend"))

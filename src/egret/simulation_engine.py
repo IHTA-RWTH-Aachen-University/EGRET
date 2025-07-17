@@ -202,7 +202,7 @@ class SimulationEngine:
         if not self.config.directivity_database.is_absolute():
             self.config.directivity_database = Path.cwd() / self.config.directivity_database
 
-    def run_simulation(
+    def run_simulation_as_signal(
         self,
         input_geometry: Path | str,
         *,
