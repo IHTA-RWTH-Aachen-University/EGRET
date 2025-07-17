@@ -247,29 +247,14 @@ class SimulationEngine:
         Args:
             input_geometry: Path to the input geometry file (e.g., a 3D model file).
         Returns:
-            The result of the simulation as a `pyfar.Signal`.
+            The result of the simulation as a `pyfar.Signal`, along with lists of source and receiver names.
         Raises:
             FileNotFoundError: If the propagation paths file is not found after running the path simulation
             ValueError: If the propagation result file does not contain the 'impulse_response' variable.
         """
         result_data = self.run_simulation_as_dataset(input_geometry, sources=sources, receivers=receivers)
 
-        impulse_response = result_data["impulse_response"].values
-        sampling_rate = result_data["sampling_rate"].values[0]
-        sources_np = result_data["source"].values
-        receivers_np = result_data["receiver"].values
-
-        res_sources = [str(source) for source in sources_np]
-        res_receivers = [str(receiver) for receiver in receivers_np]
-
-        return (
-            pf.Signal(
-                impulse_response,
-                sampling_rate=sampling_rate,
-            ),
-            res_sources,
-            res_receivers,
-        )
+        return self.convert_dataset_to_signal(result_data)
 
     def _run_path_simulation(
         self,
@@ -426,3 +411,31 @@ class SimulationEngine:
                 longest_path = max(longest_path, np.sum(distances))
 
         return longest_path
+
+    @staticmethod
+    def convert_dataset_to_signal(
+        dataset: xr.Dataset,
+    ) -> tuple[pf.Signal, list[str], list[str]]:
+        """Convert an xarray Dataset to a pyfar Signal.
+
+        Args:
+            dataset: The xarray Dataset containing the simulation results.
+        Returns:
+            A tuple containing the pyfar Signal, a list of source names, and a list of receiver names.
+        """
+        impulse_response = dataset["impulse_response"].values
+        sampling_rate = dataset["sampling_rate"].values[0]
+        sources_np = dataset["source"].values
+        receivers_np = dataset["receiver"].values
+
+        sources = [str(source) for source in sources_np]
+        receivers = [str(receiver) for receiver in receivers_np]
+
+        return (
+            pf.Signal(
+                impulse_response,
+                sampling_rate=sampling_rate,
+            ),
+            sources,
+            receivers,
+        )
