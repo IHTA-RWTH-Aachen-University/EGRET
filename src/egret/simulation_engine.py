@@ -208,7 +208,7 @@ class SimulationEngine:
         *,
         sources: list[pigeon.PigeonSource] | None = None,
         receivers: list[pigeon.PigeonReceiver] | None = None,
-    ) -> pf.Signal:
+    ) -> tuple[pf.Signal, list[str], list[str]]:
         """Run the configured simulation with the given input geometry.
 
         As PIGEON is configured with the Blender option, the input geometry can be a Blender file (.blend).
@@ -288,7 +288,7 @@ class SimulationEngine:
 
         return result_file
 
-    def _run_propagation_simulation(self, propagation_paths_file: Path) -> pf.Signal:
+    def _run_propagation_simulation(self, propagation_paths_file: Path) -> tuple[pf.Signal, list[str], list[str]]:
         """Run the propagation simulation using PELICAN.
 
         Args:
@@ -351,10 +351,19 @@ class SimulationEngine:
 
         impulse_response = result_data["impulse_response"].values
         sampling_rate = result_data["sampling_rate"].values[0]
+        sources_np = result_data["source"].values
+        receivers_np = result_data["receiver"].values
 
-        return pf.Signal(
-            impulse_response,
-            sampling_rate=sampling_rate,
+        sources = [str(source) for source in sources_np]
+        receivers = [str(receiver) for receiver in receivers_np]
+
+        return (
+            pf.Signal(
+                impulse_response,
+                sampling_rate=sampling_rate,
+            ),
+            sources,
+            receivers,
         )
 
     @staticmethod
