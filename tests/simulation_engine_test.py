@@ -142,7 +142,7 @@ def test_simulation_engine__run_propagation_simulation(mocker, tmpdir):
 
     with warnings.catch_warnings(record=True) as w:
         warnings.simplefilter("always")
-        result = sim_engine._run_propagation_simulation(Path("foobar"))[0]
+        result = sim_engine._run_propagation_simulation(Path("foobar"))
         assert any("Increasing the number of bins" in str(warn.message) for warn in w)
     assert sim_engine.config.pelican_config is not None
     assert (
@@ -164,8 +164,8 @@ def test_simulation_engine__run_propagation_simulation(mocker, tmpdir):
     assert mock_longest_path.call_count == 1
 
     assert result is not None
-    assert isinstance(result, pf.Signal)
-    np.testing.assert_allclose(result.time, test_data)
+    assert isinstance(result, xr.Dataset)
+    np.testing.assert_allclose(result["impulse_response"].values, test_data)
 
 
 def test_simulation_engine__run_propagation_simulation_unsupported_pelican_result(

@@ -202,6 +202,35 @@ class SimulationEngine:
         if not self.config.directivity_database.is_absolute():
             self.config.directivity_database = Path.cwd() / self.config.directivity_database
 
+    def run_simulation_as_dataset(
+        self,
+        input_geometry: Path | str,
+        *,
+        sources: list[pigeon.PigeonSource] | None = None,
+        receivers: list[pigeon.PigeonReceiver] | None = None,
+    ) -> xr.Dataset:
+        """Run the configured simulation with the given input geometry.
+
+        As PIGEON is configured with the Blender option, the input geometry can be a Blender file (.blend).
+
+        For the PELICAN simulation, if the configured number of bins is less than the required number of bins, it will be increased to an appropriate value.
+
+        Args:
+            input_geometry: Path to the input geometry file (e.g., a 3D model file).
+        Returns:
+            The result of the simulation as a `xarray.Dataset`.
+        Raises:
+            FileNotFoundError: If the propagation paths file is not found after running the path simulation
+            ValueError: If the propagation result file does not contain the 'impulse_response' variable.
+        """
+        result_file = self._run_path_simulation(input_geometry, sources=sources, receivers=receivers)
+
+        if result_file is None or not result_file.exists():
+            msg = f"Propagation paths file not found: {result_file}"
+            raise FileNotFoundError(msg)
+
+        return self._run_propagation_simulation(result_file)
+
     def run_simulation_as_signal(
         self,
         input_geometry: Path | str,
@@ -223,13 +252,24 @@ class SimulationEngine:
             FileNotFoundError: If the propagation paths file is not found after running the path simulation
             ValueError: If the propagation result file does not contain the 'impulse_response' variable.
         """
-        result_file = self._run_path_simulation(input_geometry, sources=sources, receivers=receivers)
+        result_data = self.run_simulation_as_dataset(input_geometry, sources=sources, receivers=receivers)
 
-        if result_file is None or not result_file.exists():
-            msg = f"Propagation paths file not found: {result_file}"
-            raise FileNotFoundError(msg)
+        impulse_response = result_data["impulse_response"].values
+        sampling_rate = result_data["sampling_rate"].values[0]
+        sources_np = result_data["source"].values
+        receivers_np = result_data["receiver"].values
 
-        return self._run_propagation_simulation(result_file)
+        res_sources = [str(source) for source in sources_np]
+        res_receivers = [str(receiver) for receiver in receivers_np]
+
+        return (
+            pf.Signal(
+                impulse_response,
+                sampling_rate=sampling_rate,
+            ),
+            res_sources,
+            res_receivers,
+        )
 
     def _run_path_simulation(
         self,
@@ -288,7 +328,7 @@ class SimulationEngine:
 
         return result_file
 
-    def _run_propagation_simulation(self, propagation_paths_file: Path) -> tuple[pf.Signal, list[str], list[str]]:
+    def _run_propagation_simulation(self, propagation_paths_file: Path) -> xr.Dataset:
         """Run the propagation simulation using PELICAN.
 
         Args:
@@ -349,22 +389,7 @@ class SimulationEngine:
             msg = "The propagation result file does not contain the 'impulse_response' variable."
             raise ValueError(msg)
 
-        impulse_response = result_data["impulse_response"].values
-        sampling_rate = result_data["sampling_rate"].values[0]
-        sources_np = result_data["source"].values
-        receivers_np = result_data["receiver"].values
-
-        sources = [str(source) for source in sources_np]
-        receivers = [str(receiver) for receiver in receivers_np]
-
-        return (
-            pf.Signal(
-                impulse_response,
-                sampling_rate=sampling_rate,
-            ),
-            sources,
-            receivers,
-        )
+        return result_data
 
     @staticmethod
     def _determine_longest_path(propagation_paths_file: Path) -> float:
