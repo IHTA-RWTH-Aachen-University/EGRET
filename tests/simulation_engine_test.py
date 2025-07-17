@@ -125,6 +125,8 @@ def test_simulation_engine__run_propagation_simulation(mocker, tmpdir):
         {
             "impulse_response": (["T", "R", "S"], test_data),
             "sampling_rate": np.array([2000]),
+            "source": np.array(["Source1", "Source2"]),
+            "receiver": np.array(["Receiver1", "Receiver2", "Receiver3"]),
         }
     )
 
@@ -140,7 +142,7 @@ def test_simulation_engine__run_propagation_simulation(mocker, tmpdir):
 
     with warnings.catch_warnings(record=True) as w:
         warnings.simplefilter("always")
-        result = sim_engine._run_propagation_simulation(Path("foobar"))
+        result = sim_engine._run_propagation_simulation(Path("foobar"))[0]
         assert any("Increasing the number of bins" in str(warn.message) for warn in w)
     assert sim_engine.config.pelican_config is not None
     assert (
@@ -252,9 +254,28 @@ def test_simulation_engine_run_simulation(tmpdir):
 
     result = sim_engine.run_simulation(input_file, sources=[source], receivers=[receiver])
 
-    assert isinstance(result, pf.Signal)
-    assert result.cshape == (2, 3)
-    # TODO: do a quick check of the result data
+    assert isinstance(result[0], pf.Signal)
+    assert result[0].cshape == (2, 3)
+
+    assert "Src_1" in result[1]
+    assert "Rcv_2" in result[2]
+    assert "foo" in result[1]
+    assert "bar" in result[2]
+
+    src_idx = result[1].index("Src_1")
+    rec_idx = result[2].index("Rcv_2")
+
+    sub_result: pf.Signal = result[0][src_idx, rec_idx]
+
+    # separate the direct sound from the ground reflection
+    toa_direct = 1.0 / 343.0  # time of arrival for the direct sound
+    toa_reflection = 4.0 / 343.0  # time of arrival for the ground reflection
+    sub_result = pf.dsp.time_window(
+        sub_result, [(toa_reflection - toa_direct) / 2, toa_reflection - 1e-3], shape="right", unit="s"
+    )  # type: ignore
+
+    # Energy of the direct sound should be close to 1 as only air absorption should have an effect at 1m distance and a 1 in the IR is equivalent to 94dB at 1m distance
+    assert pf.dsp.energy(sub_result) >= 0.95
 
 
 def test_simulation_engine_run_simulation__run_path_failure(mocker):
