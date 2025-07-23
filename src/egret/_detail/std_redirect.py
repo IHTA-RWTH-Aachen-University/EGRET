@@ -14,11 +14,11 @@ import traceback
 
 class CaptureOutput:
     """
-    Context manager to capture standard output and error streams from C output like in blender.
+    Context manager to capture standard output and error streams from C output like in Blender.
 
     It uses pipes to redirect the output and allows reading the captured lines.
 
-    This is taken from this blender stack exchange answer:
+    This is taken from this Blender stack exchange answer:
     https://blender.stackexchange.com/questions/316014/silencing-blender-output-using-python
     """
 
