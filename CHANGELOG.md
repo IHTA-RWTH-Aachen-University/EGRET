@@ -9,7 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
-- tbd
+- Initial setup of the project with basic structure and configuration files
+- Initial implementation of the `SimulationEngine` class for IR simulations including testing (!1)
 
 ### Changed
 

@@ -25,8 +25,10 @@ classifiers = [
     "Programming Language :: Python :: Implementation :: PyPy",
 ]
 dependencies = [
-    "pigeon[exe]",
+    "pigeon[exe,blender]",
     "pelican_exe",
+    "pyfar",
+    "xarray",
 ]
 
 [project.optional-dependencies]
@@ -47,6 +49,7 @@ Source = "https://git.rwth-aachen.de/ihta/simulation/egret"
 path = "src/egret/__about__.py"
 
 [tool.hatch.envs.default]
+python = "3.11"
 path = ".hatch"
 features = ["dev"]
 installer = "uv"
@@ -89,7 +92,7 @@ dependencies = [
 build = "mkdocs build"
 serve = "mkdocs serve"
 build-artifacts = "mkdocs build --no-directory-urls"
-doc-cov = "docstr-coverage src/egret -b docs --skip-file-doc --skip-init"
+doc-cov = "docstr-coverage src/egret -b docs --skip-init"
 
 [tool.ruff]
 target-version = "py39"
@@ -131,7 +134,7 @@ keep-runtime-typing = true
 source_pkgs = ["egret"]
 branch = true
 parallel = true
-omit = ["src/egret/__about__.py"]
+omit = ["src/egret/__about__.py", "src/egret/_detail/std_redirect.py"]
 
 [tool.coverage.paths]
 egret = ["src/egret"]
@@ -184,6 +187,8 @@ url = "https://git.rwth-aachen.de/api/v4/projects/109567/packages/pypi/simple"
 [[tool.mypy.overrides]]
 module = [
     "pigeon",
+    "pigeon.pigeon_config",
     "pelican_exe",
+    "pyfar",
 ]
 ignore_missing_imports = true
