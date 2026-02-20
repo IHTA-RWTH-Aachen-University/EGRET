@@ -30,6 +30,7 @@ def main():
 
     pf.plot.time_freq(result[0], label=labels)
     plt.legend()
+    plt.savefig(working_dir / "time_freq_plot.png")
     plt.show()
 
 
