@@ -45,6 +45,9 @@ Homepage = "https://git.rwth-aachen.de/ihta/simulation/egret#readme"
 Issues = "https://git.rwth-aachen.de/ihta/simulation/egret/issues"
 Source = "https://git.rwth-aachen.de/ihta/simulation/egret"
 
+[project.scripts]
+egret-examples = "egret.examples.__main__:main"
+
 [tool.hatch.version]
 path = "src/egret/__about__.py"
 
@@ -65,6 +68,7 @@ cov-report-html = [
 cov = ["test-cov", "cov-report"]
 cov-html = ["test-cov", "cov-report-html"]
 ci-test = ["coverage run -m pytest --junitxml=report.xml tests", "cov-report", "coverage xml"]
+examples = "py src/egret/examples/__main__.py {args}"
 
 [tool.hatch.envs.default.env-vars]
 UV_EXTRA_INDEX_URL = "https://git.rwth-aachen.de/api/v4/projects/109567/packages/pypi/simple"
