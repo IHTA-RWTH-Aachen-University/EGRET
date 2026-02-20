@@ -53,6 +53,20 @@ class PelicanConfig:
     This dictionary contains the parameters for the simulation, such as the number of bins, speed of sound, sampling rate, etc.
     """
 
+    directivity_db_search_path: Path | None = None
+    """Search path for the directivity database.
+
+    If set to None, the directivity database will be searched in the current working directory and its subdirectories.
+
+    Available for pelican version 1.1.0 and later.
+    """
+
+    combine_paths: bool = True
+    """Whether to combine paths with the same source and receiver into a single impulse response.
+
+    Available for pelican version 1.1.0 and later.
+    """
+
     diffraction_config: dict[str, Any] = field(
         default_factory=lambda: {
             "type": "HOUTDDiffractionConfig",
@@ -87,6 +101,26 @@ class PelicanConfig:
         }
     )
     """Spreading loss configuration for Pelican."""
+
+    source_config: dict[str, Any] = field(
+        default_factory=lambda: {
+            "type": "SourceConfig",
+        }
+    )
+    """Source configuration for Pelican.
+
+    Available for pelican version 1.1.0 and later.
+    """
+
+    receiver_config: dict[str, Any] = field(
+        default_factory=lambda: {
+            "type": "PassthroughConfig",
+        }
+    )
+    """Receiver configuration for Pelican.
+
+    Available for pelican version 1.1.0 and later.
+    """
 
 
 @dataclass
@@ -344,8 +378,14 @@ class SimulationEngine:
             warnings.warn(msg, UserWarning, stacklevel=2)
             self.config.pelican_config.simulation_parameters["bins"] = required_bins
 
+        def encode_default(obj):
+            if isinstance(obj, Path):
+                return str(obj)  # serialize as plain string[web:57][web:63]
+            msg = f"Type {type(obj)} not serializable"
+            raise TypeError(msg)
+
         with pelican_config_file.open("w") as f:
-            json.dump(asdict(self.config.pelican_config), f, indent=4)
+            json.dump(asdict(self.config.pelican_config), f, indent=4, default=encode_default)
 
         propagation_result_file = self.working_dir / "propagation_filters.nc"
 
