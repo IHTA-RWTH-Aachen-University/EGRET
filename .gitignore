@@ -4,3 +4,4 @@
 docs/docstr_coverage_badge.svg
 **/dist/*
 *.blend1
+*_example/*
