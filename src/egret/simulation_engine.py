@@ -360,9 +360,16 @@ class SimulationEngine:
                 propagation_result_file,
                 propagation_paths_file,
             ],
-            check=True,
             capture_output=True,
+            check=False,
         )
+        if captured_output.returncode != 0:
+            logger.error("Pelican failed with return code %d", captured_output.returncode)
+            logger.error("Pelican error output: %s", captured_output.stderr.decode("utf-8"))
+            logger.error("Pelican output:\n%s", captured_output.stdout.decode("utf-8"))
+            msg = f"Pelican failed with return code {captured_output.returncode}"
+            raise RuntimeError(msg)
+
         if captured_output.stderr:
             logger.error("Pelican error output: %s", captured_output.stderr.decode("utf-8"))
         if captured_output.stdout:
