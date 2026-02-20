@@ -236,6 +236,13 @@ class SimulationEngine:
         if not self.config.directivity_database.is_absolute():
             self.config.directivity_database = Path.cwd() / self.config.directivity_database
 
+        if (
+            self.config.pelican_config
+            and self.config.pelican_config.directivity_db_search_path is None
+            and self.config.directivity_database is not None
+        ):
+            self.config.pelican_config.directivity_db_search_path = self.config.directivity_database
+
     def run_simulation_as_dataset(
         self,
         input_geometry: Path | str,
