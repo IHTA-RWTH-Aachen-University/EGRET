@@ -215,6 +215,9 @@ class SimulationEngine:
 
         For the PELICAN simulation, if the configured number of bins is less than the required number of bins, it will be increased to an appropriate value.
 
+        Danger:
+            In the returned `xarray.Dataset`, the source-receiver mapping is _not_ sorted in any particular order.
+
         Args:
             input_geometry: Path to the input geometry file (e.g., a 3D model file).
         Returns:
@@ -243,6 +246,9 @@ class SimulationEngine:
         As PIGEON is configured with the Blender option, the input geometry can be a Blender file (.blend).
 
         For the PELICAN simulation, if the configured number of bins is less than the required number of bins, it will be increased to an appropriate value.
+
+        Danger:
+            In the returned 'sources' and 'receivers', the source-receiver mapping is _not_ sorted in any particular order.
 
         Args:
             input_geometry: Path to the input geometry file (e.g., a 3D model file).
