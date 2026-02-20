@@ -11,3 +11,4 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Initial setup of the project with basic structure and configuration files
 - Initial implementation of the `SimulationEngine` class for IR simulations including testing (!1)
+- Initial documentation for the project (!3)
