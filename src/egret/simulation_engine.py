@@ -280,7 +280,7 @@ class SimulationEngine:
         *,
         sources: list[pigeon.PigeonSource] | None = None,
         receivers: list[pigeon.PigeonReceiver] | None = None,
-    ) -> tuple[pf.Signal, list[str], list[str]]:
+    ) -> tuple[pf.Signal, list[str], list[str], list[list[str]] | None]:
         """Run the configured simulation with the given input geometry.
 
         As PIGEON is configured with the Blender option, the input geometry can be a Blender file (.blend).
@@ -290,7 +290,7 @@ class SimulationEngine:
         Args:
             input_geometry: Path to the input geometry file (e.g., a 3D model file).
         Returns:
-            The result of the simulation as a `pyfar.Signal`, along with lists of source and receiver names.
+            The result of the simulation as a `pyfar.Signal`, along with lists of source and receiver names, and a list of path names if the simulation was run with separate paths.
         Raises:
             FileNotFoundError: If the propagation paths file is not found after running the path simulation
             ValueError: If the propagation result file does not contain the 'impulse_response' variable.
@@ -471,7 +471,7 @@ class SimulationEngine:
     @staticmethod
     def convert_dataset_to_signal(
         dataset: xr.Dataset,
-    ) -> tuple[pf.Signal, list[str], list[str]]:
+    ) -> tuple[pf.Signal, list[str], list[str], list[list[str]] | None]:
         """Convert an xarray Dataset to a pyfar Signal.
 
         The xarray Dataset created from Pelican can contain NaN values for scenarios where different source-receiver pairs have different numbers of paths.
@@ -481,7 +481,7 @@ class SimulationEngine:
         Args:
             dataset: The xarray Dataset containing the simulation results.
         Returns:
-            A tuple containing the pyfar Signal, a list of source names, and a list of receiver names.
+            A tuple containing the pyfar Signal, a list of source names, a list of receiver names, and a list of path names if the simulation was run with separate paths, or None if the simulation was run with combined paths.
         """
         impulse_response = dataset["impulse_response"].values
         sampling_rate = dataset["sampling_rate"].values[0]
@@ -493,6 +493,11 @@ class SimulationEngine:
 
         sources = [str(source) for source in sources_np]
         receivers = [str(receiver) for receiver in receivers_np]
+        if "path_names" in dataset:
+            channel_names_np = dataset["path_names"].values
+            channel_names = channel_names_np.tolist()
+        else:
+            channel_names = None
 
         return (
             pf.Signal(
@@ -501,4 +506,5 @@ class SimulationEngine:
             ),
             sources,
             receivers,
+            channel_names,
         )
