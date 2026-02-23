@@ -86,7 +86,7 @@ check = "mypy --install-types --non-interactive {args:src/egret tests}"
 detached = true
 dependencies = [
   "mkdocs",
-  "mkdocs-material",
+  "mkdocs-material<9.6.23",
   "mkdocstrings[python]>=0.18",
   "black",
   "docstr-coverage",
