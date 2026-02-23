@@ -280,7 +280,7 @@ class SimulationEngine:
         *,
         sources: list[pigeon.PigeonSource] | None = None,
         receivers: list[pigeon.PigeonReceiver] | None = None,
-    ) -> tuple[pf.Signal, list[str], list[str], list[list[str]] | None]:
+    ) -> tuple[pf.Signal, list[str], list[str], list[list[list[str]]] | None]:
         """Run the configured simulation with the given input geometry.
 
         As PIGEON is configured with the Blender option, the input geometry can be a Blender file (.blend).
@@ -387,14 +387,8 @@ class SimulationEngine:
             warnings.warn(msg, UserWarning, stacklevel=2)
             self.config.pelican_config.simulation_parameters["bins"] = required_bins
 
-        def encode_default(obj):
-            if isinstance(obj, Path):
-                return str(obj)  # serialize as plain string[web:57][web:63]
-            msg = f"Type {type(obj)} not serializable"
-            raise TypeError(msg)
-
         with pelican_config_file.open("w") as f:
-            json.dump(asdict(self.config.pelican_config), f, indent=4, default=encode_default)
+            json.dump(asdict(self.config.pelican_config), f, indent=4, default=self._encode_default)
 
         propagation_result_file = self.working_dir / "propagation_filters.nc"
 
@@ -471,7 +465,7 @@ class SimulationEngine:
     @staticmethod
     def convert_dataset_to_signal(
         dataset: xr.Dataset,
-    ) -> tuple[pf.Signal, list[str], list[str], list[list[str]] | None]:
+    ) -> tuple[pf.Signal, list[str], list[str], list[list[list[str]]] | None]:
         """Convert an xarray Dataset to a pyfar Signal.
 
         The xarray Dataset created from Pelican can contain NaN values for scenarios where different source-receiver pairs have different numbers of paths.
@@ -508,3 +502,10 @@ class SimulationEngine:
             receivers,
             channel_names,
         )
+
+    @staticmethod
+    def _encode_default(obj):
+        if isinstance(obj, Path):
+            return str(obj)  # serialize as plain string[web:57][web:63]
+        msg = f"Type {type(obj)} not serializable"
+        raise TypeError(msg)

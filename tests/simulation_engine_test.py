@@ -271,7 +271,10 @@ def test_simulation_engine_run_simulation(tmpdir):
     toa_direct = 1.0 / 343.0  # time of arrival for the direct sound
     toa_reflection = 4.0 / 343.0  # time of arrival for the ground reflection
     sub_result = pf.dsp.time_window(
-        sub_result, [(toa_reflection - toa_direct) / 2, toa_reflection - 1e-3], shape="right", unit="s"
+        sub_result,
+        [(toa_reflection - toa_direct) / 2, toa_reflection - 1e-3],
+        shape="right",
+        unit="s",
     )  # type: ignore
 
     # Energy of the direct sound should be close to 1 as only air absorption should have an effect at 1m distance and a 1 in the IR is equivalent to 94dB at 1m distance
@@ -286,3 +289,81 @@ def test_simulation_engine_run_simulation__run_path_failure(mocker):
 
     with pytest.raises(FileNotFoundError, match="Propagation paths file not found"):
         sim_engine.run_simulation_as_signal(Path("non_existent.blend"))
+
+
+def test_simulation_engine_directivity_database_passed_to_pelican(tmpdir):
+    sim_config = egret.SimulationConfig()
+    sim_config.directivity_database = Path(tmpdir)
+
+    sim_engine = egret.SimulationEngine(config=sim_config)
+
+    assert sim_engine.config.directivity_database == sim_engine.config.pelican_config.directivity_db_search_path  # type: ignore
+
+
+def test_simulation_engine_material_database_no_override(tmpdir):
+    path_1 = Path(tmpdir) / "directivities_1"
+    path_2 = Path(tmpdir) / "directivities_2"
+    path_1.mkdir(parents=True, exist_ok=True)
+    path_2.mkdir(parents=True, exist_ok=True)
+
+    sim_config = egret.SimulationConfig()
+    sim_config.directivity_database = path_1
+    sim_config.pelican_config.directivity_db_search_path = path_2  # type: ignore
+    sim_engine = egret.SimulationEngine(config=sim_config)
+    assert sim_engine.config.directivity_database != sim_engine.config.pelican_config.directivity_db_search_path  # type: ignore
+
+
+def test_simulation_engine__encode_default():
+    with pytest.raises(TypeError):
+        egret.SimulationEngine._encode_default(object())
+
+
+def test_simulation_engine__run_propagation_simulation_pelican_fail(mocker, tmpdir):
+    mock_subprocess = mocker.patch("egret.simulation_engine.subprocess.run")
+    mock_subprocess.return_value.stdout = b"Simulation completed successfully."
+    mock_subprocess.return_value.stderr = b"Error during simulation."
+    mock_subprocess.return_value.returncode = 1
+
+    mock_longest_path = mocker.patch("egret.simulation_engine.SimulationEngine._determine_longest_path")
+    mock_longest_path.return_value = 2.0
+
+    working_dir = Path(tmpdir)
+    sim_config = egret.SimulationConfig()
+    sim_config.pelican_config = None
+    sim_config.sampling_rate = 96000
+
+    sim_engine = egret.SimulationEngine(config=sim_config, working_dir=working_dir)
+
+    with pytest.raises(RuntimeError, match="Pelican failed with return code 1"):
+        sim_engine._run_propagation_simulation(Path("foobar"))
+
+
+def test_simulation_engine_convert_convert_dataset_to_signal():
+    path_names = np.array(
+        [
+            [
+                ["Path1", "Path2"],  # Source 1 to Receiver 1
+                ["Path3", "Path4"],  # Source 1 to Receiver 2
+            ],
+            [
+                ["Path5", "Path6"],  # Source 2 to Receiver 1
+                ["Path7", "Path8"],  # Source 2 to Receiver 2
+            ],
+            [["", ""], ["", ""]],  # Source 3 to Receiver 1 (no paths)
+        ]
+    )
+    ds = xr.Dataset(
+        {
+            "impulse_response": (["R", "S", "T"], np.random.rand(2, 3, 1024)),
+            "sampling_rate": np.array([44100]),
+            "source": np.array(["Source1", "Source2"]),
+            "receiver": np.array(["Receiver1", "Receiver2"]),
+            "path_names": (["S", "R", "P"], path_names),
+        },
+    )
+    signal, source_names, receiver_names, path_names_res = egret.SimulationEngine.convert_dataset_to_signal(ds)
+    assert isinstance(signal, pf.Signal)
+    assert signal.cshape == (2, 3)
+    assert source_names == ["Source1", "Source2"]
+    assert receiver_names == ["Receiver1", "Receiver2"]
+    np.testing.assert_array_equal(path_names_res, path_names)
