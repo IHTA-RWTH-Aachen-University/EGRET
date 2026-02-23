@@ -256,6 +256,8 @@ class SimulationEngine:
 
         For the PELICAN simulation, if the configured number of bins is less than the required number of bins, it will be increased to an appropriate value.
 
+        The result of the simulation is returned as an `xarray.Dataset` containing the impulse responses and associated metadata. The impulse responses are stored in a ragged array format, where the path axis is padded with NaN values to match the max number of the paths from any source-receiver pair.
+
         Args:
             input_geometry: Path to the input geometry file (e.g., a 3D model file).
         Returns:
