@@ -138,7 +138,7 @@ keep-runtime-typing = true
 source_pkgs = ["egret"]
 branch = true
 parallel = true
-omit = ["src/egret/__about__.py", "src/egret/_detail/std_redirect.py"]
+omit = ["src/egret/__about__.py", "src/egret/_detail/std_redirect.py", "src/egret/examples/*"]
 
 [tool.coverage.paths]
 egret = ["src/egret"]
