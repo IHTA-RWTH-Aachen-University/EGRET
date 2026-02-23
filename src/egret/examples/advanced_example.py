@@ -1,3 +1,5 @@
+"""Advanced example for using the egret package."""
+
 import logging
 from pathlib import Path
 
@@ -14,6 +16,17 @@ logging.getLogger("PIL").setLevel(logging.WARNING)
 
 
 def main():
+    """
+    Run an advanced example simulation using the egret package.
+
+    This examples builds on the basic example by adding materials and directivities to the simulation and increasing the reflection and diffraction orders.
+    In the test scene, only the trumpet source has a directivity.
+
+    As such, the results for this source will exhibit more complex behavior than the omnidirectional source.
+    Additionally, for this source the influence of the materials will also be more pronounced as the ground reflection, this time on a absorbent grassland surface, will be reduced in level compared to the direct sound.
+
+    The resulting impulse response will be stored in the working directory as `result_ir.wav` and the time-frequency plot will be stored as `time_freq_plot.png`.
+    """
     config = SimulationConfig()
     config.reflection_order = 2
     config.diffraction_order = 2

@@ -1,5 +1,7 @@
 # ruff: noqa: T201
 
+"""Example runner for the egret package."""
+
 import importlib
 import os
 import sys
@@ -7,6 +9,22 @@ from pathlib import Path
 
 
 def main():
+    """Run an example script from the egret package.
+
+    This example runner can be used to run any example script from the command line. If no arguments are provided, a list of available examples will be shown and the user can select which example to run. Alternatively, the index of the example to run can be provided as a command line argument.
+    Additionally, there is an option to open the folder containing the example scripts directly from the command line interface.
+    Example usage:
+
+    ```
+    python -m egret.examples
+    ```
+
+    Or, to run a specific example by providing the index of the example as a command line argument:
+
+    ```
+    python -m egret.examples 2
+    ```
+    """
     current_path = Path(__file__).parent
 
     example_files = list(current_path.glob("*example*.py"))

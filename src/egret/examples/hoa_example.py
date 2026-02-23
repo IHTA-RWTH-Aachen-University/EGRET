@@ -1,3 +1,5 @@
+"""Example for using the egret package to run a simulation with an Ambisonics receiver."""
+
 import logging
 from pathlib import Path
 
@@ -14,6 +16,14 @@ logging.getLogger("PIL").setLevel(logging.WARNING)
 
 
 def main():
+    """Run an example simulation using the egret package with an Ambisonics receiver.
+
+    In this example, the basic example is extended by configuring the receiver to be an Ambisonics microphone array with order 2.
+    The result of this example could then be used to auralize the impulse response using Ambisonics decoding and binaural rendering, or to analyze the spatial characteristics of the impulse response.
+
+    The resulting impulse response will be stored in the working directory as `result_ir.wav` and the time-frequency plot will be stored as `time_freq_plot.png`.
+    Note, that only the impulse response for a single source-receiver pair is stored as audio file, as the impulse response for an Ambisonics receiver is a multi-channel signal and thus cannot be easily stored in a single audio file.
+    """
     config = SimulationConfig()
     config.reflection_order = 2
     config.diffraction_order = 2

@@ -1,3 +1,5 @@
+"""Basic example for using the egret package."""
+
 import logging
 from pathlib import Path
 
@@ -14,6 +16,18 @@ logging.getLogger("PIL").setLevel(logging.WARNING)
 
 
 def main():
+    """
+    Run a basic example simulation using the egret package.
+
+    In this example, a simple scene is simulated with two sources and a single receiver.
+    The car source is in the shadow zone of one of the buildings and thus diffraction paths are the first to arrive at the receiver.
+    Afterwards, the reflections from the other building will arrive.
+
+    The trumpet source source is in the line of sight of the receiver and thus the direct sound will be the first to arrive, followed by the ground reflection and then the reflections from the buildings.
+    In this example, all surfaces are set to be perfectly reflective and thus the ground reflection will be of of very similar level to the direct sound.
+
+    The resulting impulse response will be stored in the working directory as `result_ir.wav` and the time-frequency plot will be stored as `time_freq_plot.png`.
+    """
     config = SimulationConfig()
     config.reflection_order = 1
     config.diffraction_order = 1

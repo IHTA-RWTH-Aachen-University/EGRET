@@ -505,6 +505,10 @@ class SimulationEngine:
 
     @staticmethod
     def _encode_default(obj):
+        """Default encoder for JSON serialization.
+
+        This is used to serialize Path objects as strings in the Pelican configuration.
+        """
         if isinstance(obj, Path):
             return str(obj)  # serialize as plain string[web:57][web:63]
         msg = f"Type {type(obj)} not serializable"

@@ -1,5 +1,7 @@
 # ruff: noqa: T201
 
+"""Example for using the egret package to run a simulation and separate path."""
+
 import logging
 from pathlib import Path
 
@@ -16,6 +18,18 @@ logging.getLogger("PIL").setLevel(logging.WARNING)
 
 
 def main():
+    """Run an example simulation using the egret package and separate paths.
+
+    This example is similar to the basic example, but the `combine_paths` option is set to `False` in the Pelican configuration, which means that the paths will not be combined into a single signal and instead will be returned separately.
+    This can be useful for analyzing the individual paths and their contributions to the overall impulse response, or for adapting the utilized paths after the simulation without having to rerun the entire simulation.
+
+    The plot will show the time-frequency representation of the individual paths.
+
+    Furthermore, the example shows how the paths can be combined after the simulation is complete.
+
+    The resulting impulse response will be stored in the working directory as `result_ir.wav` and the time-frequency plot will be stored as `time_freq_plot.png`.
+    """
+
     config = SimulationConfig()
     config.reflection_order = 1
     config.diffraction_order = 1
