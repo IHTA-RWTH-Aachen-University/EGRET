@@ -31,9 +31,9 @@ def main():
     """
 
     config = SimulationConfig()
-    config.reflection_order = 1
-    config.diffraction_order = 1
-    config.combined_order = 1
+    config.reflection_order = 2
+    config.diffraction_order = 2
+    config.combined_order = 2
 
     config.pelican_config.combine_paths = False  # type: ignore
 
