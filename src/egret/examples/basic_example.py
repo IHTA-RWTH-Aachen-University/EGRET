@@ -33,6 +33,8 @@ def main():
     plt.savefig(working_dir / "time_freq_plot.png")
     plt.show()
 
+    pf.io.write_audio(result[0].flatten(), working_dir / "result_ir.wav", overwrite=True)
+
 
 if __name__ == "__main__":
     main()
