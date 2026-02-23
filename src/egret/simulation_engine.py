@@ -472,6 +472,10 @@ class SimulationEngine:
     ) -> tuple[pf.Signal, list[str], list[str]]:
         """Convert an xarray Dataset to a pyfar Signal.
 
+        The xarray Dataset created from Pelican can contain NaN values for scenarios where different source-receiver pairs have different numbers of paths.
+        The impulse response is stored in a ragged array format, where the path axis is padded with NaN values to match the max number of the paths from any source-receiver pair.
+        In order to comply with the pyfar Signal format, all NaN values in the impulse response are replaced with zeros.
+
         Args:
             dataset: The xarray Dataset containing the simulation results.
         Returns:
@@ -481,6 +485,9 @@ class SimulationEngine:
         sampling_rate = dataset["sampling_rate"].values[0]
         sources_np = dataset["source"].values
         receivers_np = dataset["receiver"].values
+
+        # replace all nan values in the impulse response with zeros
+        impulse_response = np.nan_to_num(impulse_response)
 
         sources = [str(source) for source in sources_np]
         receivers = [str(receiver) for receiver in receivers_np]
