@@ -38,7 +38,10 @@ repo_name: EGRET
 repo_url: https://git.rwth-aachen.de/ihta/simulation/egret
 
 nav:
-  - Home: index.md
+  - Home:
+    - index.md
+    - Changelog: changelog.md
+    - License: license.md
   - How to's:
     - how_to/index.md
     - Basic usage: how_to/basic.md
