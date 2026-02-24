@@ -34,6 +34,11 @@ repo_url: https://git.rwth-aachen.de/ihta/simulation/egret
 
 nav:
   - Home: index.md
+  - How to's:
+    - how_to/index.md
+    - Basic usage: how_to/basic.md
+    - Advanced usage: how_to/advanced.md
+    - General notes: how_to/notes.md
 
 markdown_extensions:
   - footnotes
@@ -46,7 +51,8 @@ markdown_extensions:
   - md_in_html
   - pymdownx.arithmatex:
       generic: true
-  - pymdownx.superfences
+  - pymdownx.snippets:
+      check_paths: true
 
 plugins:
   - markdown-exec
