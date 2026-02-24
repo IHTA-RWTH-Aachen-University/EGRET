@@ -66,7 +66,7 @@ The second option can be useful if more control over the result is needed as the
 It is also possible to define source and receivers through the API instead of using a Blender file, but defining the source and receiver in Blender is more intuitive and avoids errors due to the coordinate system transformation between Blender and OpenGL.
 
 ```python
---8<-- "src/egret/examples/basic_example.py:41:41"
+--8<-- "src/egret/examples/basic_example.py:39:41"
 ```
 
 Lastly, we can plot and save the results of the simulation using the `pyfar` functions.
