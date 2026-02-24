@@ -54,3 +54,31 @@ First, the path to the material folder needs to be specified in the simulation c
 ```
 
 Once the path to the material folder is specified, the materials are automatically loaded and used for the simulation.
+
+## Directivity
+
+The directivity of the source can be defined in the Blender through a custom property of the source object or if the source is specified in the python script, the directivity can be defined there.
+In this section we will cover how to define the directivity in Blender.
+
+![Blender scene with directivity](../assets/directivity.png)
+
+First, select the source object in Blender and go to the "Object Properties" tab (1).
+Then, scroll down to the "Custom Properties" section and click on "New" (2).
+The new property will be created with the name "prop" and a default value of 0.
+To edit the property, click on the "Edit" button (3).
+In the "Edit Property" window, the name of the property needs to be changed to "directivity" and the "Type" needs to be changed to "String" (4).
+Click on "OK" to save the changes.
+Now, the directivity can be defined in the "Value" field (5).
+The string in the "Value" field needs to match the name of the directivity file that should be used for the simulation, e.g., "cardioid", "figure8" or in the example "trumpet_norm".
+Note, that the file extension of the directivity file is not needed in the "Value" field.
+Currently only `SOFA` files are supported for the directivity.
+This concludes the Blender part for defining the directivity.
+
+Now in the python script, similar to the materials, the path to the directivity files needs to be specified in the simulation configuration:
+
+```python  hl_lines="7"
+--8<-- "src/egret/examples/advanced_example.py:30:36"
+```
+
+In the specified folder, the directivity files need to be stored, e.g., `cardioid.sofa`, `figure8.sofa` and `trumpet_norm.sofa`.
+Once the path to the directivity files is specified, the directivity is automatically loaded and used for the simulation.
