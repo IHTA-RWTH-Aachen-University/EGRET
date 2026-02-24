@@ -106,7 +106,7 @@ config.pelican_config.receiver_config = {  # type: ignore
 }
 ```
 
-For a full example of how to use the ambisonic receiver, please refer to the [example](../reference/egret/examples/ambisonics_example.md) in the examples section of the documentation.
+For a full example of how to use the ambisonic receiver, please refer to the [example](../reference/egret/examples/hoa_example.md) in the examples section of the documentation.
 
 ## Separate paths
 
