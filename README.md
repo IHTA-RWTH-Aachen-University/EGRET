@@ -20,7 +20,7 @@ For a more in-depth documentation, please refer to the [documentation](https://i
 ## Pre-commit
 
 This repository uses pre-commit to check that the code is formatted and linted correctly.
-Make sure, that you have pre-commit installed and run the following command to install the hooks:
+Make sure, that you have [pre-commit](https://pre-commit.com/) installed and run the following command to install the hooks:
 
 ```bash
 pre-commit install
