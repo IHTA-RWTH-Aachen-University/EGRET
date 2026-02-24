@@ -14,4 +14,24 @@
 </figure>
 
 EGRET is a thin wrapper around [PIGEON](https://www.virtualacoustics.de/GA/iem/#pigeon) and [PELICAN](https://git.rwth-aachen.de/ita/ITAPropagationModels/-/tree/propagationParameterCalculation/apps/pelican?ref_type=heads) to provide a Python interface for the simulation of urban sound propagation in static scenarios.
-EGRET considers specular reflection and edge diffraction as well as air absorption, spread loss and propagation delay.
+EGRET considers specular reflection and edge diffraction as well as air absorption, spreading loss and propagation delay.
+
+This site contains the documentation for the EGRET package, including [how to's](how_to/index.md), [API documentation](reference/egret/index.md) and [examples](reference/egret/examples/index.md).
+
+## Installation
+
+EGRET is distributed through the [IHTA Package Registry](https://git.rwth-aachen.de/ihta/ihta-package-registry){target="_blank"} and can be installed using pip:
+
+```bash
+pip install egret --index-url https://git.rwth-aachen.de/api/v4/projects/109567/packages/pypi/simple
+```
+
+Note, that since EGRET is a wrapper around PIGEON and PELICAN, EGRET only works on Windows, as PIGEON and PELICAN only work on Windows.
+
+## Running examples
+
+Once EGRET is installed, the examples can be run by executing the following command in the terminal:
+
+```bash
+egret-examples
+```
