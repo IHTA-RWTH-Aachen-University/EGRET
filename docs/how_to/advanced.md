@@ -82,3 +82,35 @@ Now in the python script, similar to the materials, the path to the directivity 
 
 In the specified folder, the directivity files need to be stored, e.g., `cardioid.sofa`, `figure8.sofa` and `trumpet_norm.sofa`.
 Once the path to the directivity files is specified, the directivity is automatically loaded and used for the simulation.
+
+## Ambisonics
+
+EGRET is able to simulate ambisonic receivers with PELICAN versions 1.1.0 and higher.
+To use this feature, the [`PelicanConfig.receiver_config`](../reference/egret/simulation_engine.md#egret.simulation_engine.PelicanConfig.receiver_config) needs to be adapted.
+Instead of the "`PassthroughConfig`", the "`AmbisonicsConfig`" needs to be used, which has the following parameters:
+
+- `order`: The order of the ambisonic receiver, which defines the number of channels in the output. The number of channels is given by `(order + 1) ** 2`. The channel ordering is ACN.
+- `normalization`: The normalization scheme for the ambisonic receiver, which can be either "SN3D" or "N3D". The default is "SN3D".
+
+In the python script, this could be defined as follows:
+
+```python  hl_lines="6-9"
+config = SimulationConfig()
+config.reflection_order = 2
+config.diffraction_order = 2
+config.combined_order = 2
+
+config.pelican_config.receiver_config = {  # type: ignore
+    "type": "AmbisonicsConfig",
+    "order": 2,
+}
+```
+
+For a full example of how to use the ambisonic receiver, please refer to the [example](../reference/egret/examples/ambisonics_example.md) in the examples section of the documentation.
+
+## Separate paths
+
+EGRET is able to output the separate paths that are calculated in the simulation.
+The example [`sep_path_example.py`](../reference/egret/examples/sep_path_example.md) can be used as a reference for how to use this feature.
+This can be useful for debugging purposes, e.g., to check if the paths that are calculated in the simulation are correct or if result of the simulation should be adapted after the path calculation.
+For example, if the reflection order should be limited after the path calculation, the separate paths can be filtered to only include paths with a reflection order of 1 or 2, and then the final impulse response can be calculated with the filtered paths.
