@@ -18,6 +18,11 @@ theme:
 extra_css:
   - css/custom.css
 
+extra_javascript:
+  - javascripts/mathjax.js
+  - https://unpkg.com/mathjax@3/es5/tex-mml-chtml.js
+
+
 copyright: Copyright &copy; 2025-present Pascal Palenda & Institute for Hearing Technology and Acoustics (IHTA), RWTH Aachen University
 
 extra:
