@@ -89,4 +89,7 @@ plugins:
       modules:
         - src/egret
       nav_section_title: "Developers"
+      module_options:
+        egret.examples.*:
+          show_source: true
   - search
