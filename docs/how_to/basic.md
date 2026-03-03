@@ -28,7 +28,8 @@ For the simulation it is also important that the normals of the geometry are set
 For indoor environments "into" the scene means towards the inside of the room.
 In urban environments this is a bit more complex and "into" the scene could mean towards the of the street.
 In Blender this can be checked by going into edit mode with the geometry selected and enabling the normals in the viewport overlay.
-The following image shows how this looks like for the basic example:
+The following image shows how this looks like for the basic example.
+If the normals are not setup correctly, they can be [recalculated or flipped](https://docs.blender.org/manual/en/2.81/modeling/meshes/editing/normals.html#tools){target="_blank"}.
 
 ![Blender scene with normals enabled](../assets/blender_normals.png)
 
@@ -69,7 +70,7 @@ It is also possible to define source and receivers through the API instead of us
 --8<-- "src/egret/examples/basic_example.py:39:41"
 ```
 
-Lastly, we can plot and save the results of the simulation using the `pyfar` functions.
+Lastly, we can plot and save the results of the simulation using the [`pyfar` functions](http://pyfar.org){target="_blank"}.
 
 ```python
 --8<-- "src/egret/examples/basic_example.py:43:50"
