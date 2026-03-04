@@ -33,6 +33,12 @@ If the normals are not setup correctly, they can be [recalculated or flipped](ht
 
 ![Blender scene with normals enabled](../assets/blender_normals.png)
 
+Another important aspect of the geometry is that it should be a single mesh object, i.e., it should not be made up of multiple objects.
+Furthermore, the geometry should also be a single connected mesh, i.e., it should not be made up of multiple disconnected parts.
+This can be checked in edit mode by first deselecting all vertices and then selecting linked vertices with the shortcut "L".
+If all vertices are selected, the geometry is a single connected mesh.
+The last aspect is not strictly necessary, but it is recommended to have a single connected mesh for the geometry as it can lead to faster simulations and, more importantly, if all geometry is connected, diffraction paths can be correctly identified and simulated.
+
 Now for the python script!
 First, we need to import the necessary modules:
 
