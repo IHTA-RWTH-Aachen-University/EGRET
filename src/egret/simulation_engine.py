@@ -33,7 +33,7 @@ class PelicanConfig:
     It mirrors the structure of the Pelican configuration, this is not yet generated from Pelican itself.
     As such, new parameters may not be available in this class until they are added manually.
 
-    For more details on the available modules and their parameters, please refer to the Pelican documentation.
+    For more details on the available modules and their parameters, please refer to the [Pelican documentation](https://git.rwth-aachen.de/ita/ITAPropagationModels/-/blob/master/idl/ppe_config.webidl?ref_type=heads){target="_blank"}.
     """
 
     simulation_parameters: dict[str, Any] = field(
