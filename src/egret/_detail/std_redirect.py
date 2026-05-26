@@ -5,6 +5,7 @@
 
 import ctypes
 import io
+import logging
 import os
 import queue
 import sys
@@ -173,10 +174,7 @@ class CaptureOutput:
         else:
             buffer = self.prev_std_output.buffer
 
-        if not isinstance(buffer, io._WindowsConsoleIO):  # noqa: SLF001
-            return False
-
-        return True
+        return isinstance(buffer, io._WindowsConsoleIO)  # noqa: SLF001
 
     def set_other(self, prev_output, output):
         """
@@ -189,8 +187,6 @@ class CaptureOutput:
             prev_output: Previous output to replace.
             output: New output to set.
         """
-
-        import logging
 
         for logger in logging.root.manager.loggerDict.values():
             for handler in getattr(logger, "handlers", ()):
