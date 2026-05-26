@@ -9,6 +9,7 @@ from __future__ import annotations
 import json
 import logging
 import subprocess
+import warnings
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -337,8 +338,6 @@ class SimulationEngine:
         required_bins = int(2 ** np.ceil(np.log2(required_samples) - 1)) + 1
 
         if self.config.pelican_config.simulation_parameters["bins"] < required_bins:
-            import warnings
-
             msg = f"Required number of bins ({required_bins}) is greater than the configured number of bins ({self.config.pelican_config.simulation_parameters['bins']}). Increasing the number of bins to the required value."
 
             warnings.warn(msg, UserWarning, stacklevel=2)
