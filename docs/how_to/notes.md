@@ -32,6 +32,8 @@ $$ p_\text{factor} = \sqrt{\frac{P_\text{source} \cdot \rho_0 \cdot c}{4 \pi r^2
 where $P_\text{source}$ is the sound power of the source, $\rho_0$ is the density of air, $c$ is the speed of sound and $r$ is the distance between the source and receiver.
 Here, $r$ is the reference distance of 1 meter.
 
+This sound power factor can also be interpreted as a source gain that determines the level radiated by the source.
+
 ## Using directivities
 
 The definition of directivities often varies between different software packages.
