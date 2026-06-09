@@ -87,7 +87,8 @@ dependencies = [
   "black",
   "docstr-coverage",
   "mkdocs-api-autonav",
-  "markdown-exec"
+  "markdown-exec",
+  "mkdocs-panzoom-plugin"
 ]
 [tool.hatch.envs.docs.scripts]
 build = "mkdocs build"

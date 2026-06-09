@@ -70,6 +70,31 @@ This source signal does not contain the spectral shaping of the loudspeaker.
 In this case, the source signal must be convolved with the front frequency response of the loudspeaker ($D(0, 0)$) which is the spectral shaping of the loudspeaker.
 As a result, the auralization will contain both the spatial radiation and the spectral shaping of the loudspeaker, which is desired.
 
+## Signal flow for an auralization
+
+The following figure shows the signal flow for an auralization using EGRET.
+It also highlights the influence of the [directivity](#using-directivities) and the [calibration](#calibration) on the auralization.
+
+``` mermaid
+graph LR
+    subgraph EGRET
+        C[(Directivity)] --> E[Sound power factor] --> F[Propagation]
+    end
+    A[Source signal] --> D[Spectral shaping] --> C
+    B[Source signal with spectral shaping] --> C
+    F --> G[Output auralization]
+
+    C1@{ shape: braces, label: "Normalized to a maximum value of 1" }
+    C2@{ shape: braces, label: "Normalized directivity" }
+    C3@{ shape: braces, label: "Also interpreted as a source gain" }
+
+    C1 --> A
+    C1 --> B
+    C1 --> D
+    C2 --> C
+    C3 --> E
+```
+
 ## Unplausibly high impulse response results
 
 When you get unplausibly high impulse response results, e.g., with a peak of 1000 for a source with default sound power, this is likely due to an error in the propagation simulation of PELICAN.
