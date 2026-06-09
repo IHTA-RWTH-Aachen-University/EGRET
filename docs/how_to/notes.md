@@ -32,6 +32,38 @@ $$ p_\text{factor} = \sqrt{\frac{P_\text{source} \cdot \rho_0 \cdot c}{4 \pi r^2
 where $P_\text{source}$ is the sound power of the source, $\rho_0$ is the density of air, $c$ is the speed of sound and $r$ is the distance between the source and receiver.
 Here, $r$ is the reference distance of 1 meter.
 
+## Using directivities
+
+The definition of directivities often varies between different software packages.
+In EGRET, we recommend to use directivites that are normalized to the frontal direction.
+For a directivity $D(\theta, \phi)$, derived from impulse response measurements on a spherical surface around a source, the normalization can be done as follows:
+
+$$ D_\text{normalized}(\theta, \phi) = \frac{D(\theta, \phi)}{D(0, 0)} $$
+
+where $D(0, 0)$ is the value of the directivity in the frontal direction.
+Following the [_spherical elevation_](https://pyfar.readthedocs.io/en/stable/classes/pyfar.coordinates.html#coordinate-systems){target="_blank"} convention.
+Do note, that this is a spectrum inversion and should ideally be regularized to avoid numerical issues, this is omitted here for simplicity.
+The trumpet directivity used in the example is of this form, i.e., the directivity is normalized to the frontal direction.
+
+As a result, the frontal direction will be an ideal Dirac impulse with a value of 1 (0 dB) and the other directions will be relative to the frontal direction.
+This means that if the directivity is applied within the EGRET simulation pipeline, the resulting impulse response will contain only the influence of the spatial radiation, and __not__ the spectral shaping of the source.
+This results in some advantages:
+
+1. The directivity does not influence the calibration of the impulse response.
+2. The directivity does not influence propagation delays resulting from the directivity measurement.
+3. The spectral shaping of the source can be applied afterwards, e.g., by applying a filter to the impulse response or by utilizing a source signal that already contains the spectral shaping of the source.
+
+Consider the following example:
+You want to auralize a heat pump in a garden.
+First, you measure the directivity of the heat pump in an anechoic chamber, which results in a directivity $D(\theta, \phi)$.
+In the same measurements, you also record the sound, which you want to use as a source signal for the auralization.
+Then, you normalize the directivity to the frontal direction, which results in $D_\text{normalized}(\theta, \phi)$.
+With this normalized directivity, you can then run the EGRET simulation pipeline, which results in an impulse response that contains only the influence of the spatial radiation of the heat pump that has an ideal (flat) frequency response in the frontal direction.
+Now you can convolve the impulse response with a source signal that already contains the spectral shaping of the heat pump, which results in an auralization that contains both the spatial radiation and the spectral shaping of the heat pump.
+
+If you would have used an unnormalized directivity, the resulting impulse response would have contained both the influence of the spatial radiation and the spectral shaping of the heat pump.
+When convolving this impulse response with the source signal, the resulting auralization would have contained the influence of the spectral shaping of the heat pump twice, which is not desired.
+
 ## Unplausibly high impulse response results
 
 When you get unplausibly high impulse response results, e.g., with a peak of 1000 for a source with default sound power, this is likely due to an error in the propagation simulation of PELICAN.
