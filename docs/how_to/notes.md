@@ -64,6 +64,12 @@ Now you can convolve the impulse response with a source signal that already cont
 If you would have used an unnormalized directivity, the resulting impulse response would have contained both the influence of the spatial radiation and the spectral shaping of the heat pump.
 When convolving this impulse response with the source signal, the resulting auralization would have contained the influence of the spectral shaping of the heat pump twice, which is not desired.
 
+Another example could be a loudspeaker with which you want to auralize music.
+Here, you can use the same approach as for the heat pump, but instead of using a source signal that already contains the spectral shaping of the loudspeaker, you use the music signal as the source signal.
+This source signal does not contain the spectral shaping of the loudspeaker.
+In this case, the source signal must be convolved with the front frequency response of the loudspeaker ($D(0, 0)$) which is the spectral shaping of the loudspeaker.
+As a result, the auralization will contain both the spatial radiation and the spectral shaping of the loudspeaker, which is desired.
+
 ## Unplausibly high impulse response results
 
 When you get unplausibly high impulse response results, e.g., with a peak of 1000 for a source with default sound power, this is likely due to an error in the propagation simulation of PELICAN.
