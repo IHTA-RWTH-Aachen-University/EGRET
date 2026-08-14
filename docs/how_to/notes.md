@@ -90,11 +90,11 @@ graph LR
     C2@{ shape: braces, label: "Normalized directivity" }
     C3@{ shape: braces, label: "Also interpreted as a source gain" }
 
-    C1 --> A
-    C1 --> B
-    C1 --> D
-    C2 --> C
-    C3 --> E
+    C1 -.-> A
+    C1 -.-> B
+    C1 -.-> D
+    C2 -.-> C
+    C3 -.-> E
 ```
 
 ## Unplausibly high impulse response results
