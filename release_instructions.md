@@ -15,7 +15,7 @@ git pull
 With the latest changes bump the version, so for example:
 
 ```bash
-hatch run bump-my-version bump minor
+fyn run bump-my-version bump minor
 ```
 
 Then push the changes to the repository:
