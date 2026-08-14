@@ -13,9 +13,9 @@ from pigeon.pigeon_config import PigeonSource as Source
 from egret.simulation_engine import PelicanConfig, SimulationConfig, SimulationEngine
 
 __all__ = [
+    "PelicanConfig",
+    "Receiver",
     "SimulationConfig",
     "SimulationEngine",
-    "PelicanConfig",
     "Source",
-    "Receiver",
 ]
