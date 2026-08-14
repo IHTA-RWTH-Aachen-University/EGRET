@@ -26,7 +26,7 @@ EGRET is distributed through the [IHTA Package Registry](https://git.rwth-aachen
 pip install egret --index-url https://git.rwth-aachen.de/api/v4/projects/109567/packages/pypi/simple
 ```
 
-Note, that since EGRET is a wrapper around PIGEON and PELICAN, EGRET only works on Windows, as PIGEON and PELICAN only work on Windows.
+Note, that since EGRET is a wrapper around PIGEON and PELICAN, it only works on Windows, because PIGEON and PELICAN only work on Windows.
 Furthermore, due to the dependency on Blender the python version needs to be 3.11 exactly.
 
 ## Running examples

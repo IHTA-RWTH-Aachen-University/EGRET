@@ -54,6 +54,9 @@ First, the path to the material folder needs to be specified in the simulation c
 ```
 
 Once the path to the material folder is specified, the materials are automatically loaded and used for the simulation.
+At the moment, there is no easy way to check if the materials are loaded correctly.
+The best way is to check the `pelican.log` file, which is created in the current working directory after the simulation is finished.
+In it, it is logged if a material is not found and the default material is used instead.
 
 ## Directivity
 

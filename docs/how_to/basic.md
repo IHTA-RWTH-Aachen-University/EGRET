@@ -5,6 +5,8 @@ In the simples case, only two files are needed: a Blender file containing the ge
 The [`basic_example`](../reference/egret/examples/basic_example.md) shows the basic usage.
 To begin, we will go through the steps of creating a suitable Blender file and then running the simulation with the python script.
 
+Note, the example runner script [`egret-examples`](../index.md#running-examples) has the options to open the example script folder as well as to open the example Blender file, which can be useful for quickly starting with the examples.
+
 Let's start with the Blender file.
 In the Blender file, we need to create the geometry of the scene, the source and receiver.
 The connection between the objects in Blender and the simulation is done through the names of the objects.
@@ -40,12 +42,13 @@ If all vertices are selected, the geometry is a single connected mesh.
 The last aspect is not strictly necessary, but it is recommended to have a single connected mesh for the geometry as it can lead to faster simulations and, more importantly, if all geometry is connected, diffraction paths can be correctly identified and simulated.
 
 Now for the python script!
-First, we need to import the necessary modules:
+First, we need to import the necessary modules: (Matplotlib is only needed for plotting the results and can be omitted if not needed.)
 
 ```python
 import pyfar as pf
 from pathlib import Path
 from egret.simulation_engine import SimulationConfig, SimulationEngine
+import matplotlib.pyplot as plt
 ```
 
 Now we create a configuration for the simulation.
