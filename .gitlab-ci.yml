@@ -36,13 +36,13 @@ changelog-updated:
 format:
   stage: pretest
   script:
-    - hatch fmt --check --formatter
+    - hatch check fmt
     - if(!$?) { Exit $LASTEXITCODE }
 
 lint:
   stage: pretest
   script:
-    - hatch fmt --check --linter
+    - hatch check code
     - if(!$?) { Exit $LASTEXITCODE }
 
 test-and-coverage:

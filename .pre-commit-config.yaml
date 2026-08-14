@@ -7,26 +7,26 @@ repos:
     hooks:
       - id: format
         name: hatch-fmt
-        entry: hatch fmt -f --check
+        entry: hatch check fmt
         language: system
         files: \.py$
         stages: [pre-commit]
       - id: lint
         name: hatch-lint
-        entry: hatch fmt -l --check
+        entry: hatch check code
         files: \.py$
         language: system
         stages: [pre-commit]
       - id: format
         name: hatch-fmt
-        entry: hatch fmt -f --check
+        entry: hatch check fmt
         language: system
         files: \.py$
         always_run: true
         stages: [pre-push]
       - id: lint
         name: hatch-lint
-        entry: hatch fmt -l --check
+        entry: hatch check code
         files: \.py$
         language: system
         always_run: true
