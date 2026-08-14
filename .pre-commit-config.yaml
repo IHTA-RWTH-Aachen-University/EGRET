@@ -33,7 +33,7 @@ repos:
         stages: [pre-push]
       - id: mypy
         name: python-type-check
-        entry: fyn run --group dev mypy --install-types --non-interactive src/egret tests
+        entry: fyn run --group dev mypy --install-types --non-interactive
         language: system
         files: \.py$
         always_run: true
