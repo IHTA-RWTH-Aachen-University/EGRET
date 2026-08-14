@@ -27,6 +27,7 @@ classifiers = [
 dependencies = [
     "pigeon_exe>=1.0.0",
     "pelican_exe>=1.0.0",
+    "bpy~=4.5",
     "pigeon[exe,blender]",
     "pyfar",
     "xarray",
