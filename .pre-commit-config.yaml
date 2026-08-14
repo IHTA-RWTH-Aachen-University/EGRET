@@ -5,36 +5,36 @@ default_install_hook_types:
 repos:
   - repo: local
     hooks:
-      - id: format
-        name: hatch-fmt
-        entry: hatch check fmt
+      - id: ruff-format
+        name: ruff-format
+        entry: fyn run ruff format --check
         language: system
         files: \.py$
         stages: [pre-commit]
-      - id: lint
-        name: hatch-lint
-        entry: hatch check code
-        files: \.py$
+      - id: ruff-lint
+        name: ruff-lint
+        entry: fyn run ruff check
         language: system
+        files: \.py$
         stages: [pre-commit]
-      - id: format
-        name: hatch-fmt
-        entry: hatch check fmt
+      - id: ruff-format-push
+        name: ruff-format
+        entry: fyn run ruff format --check
         language: system
         files: \.py$
         always_run: true
         stages: [pre-push]
-      - id: lint
-        name: hatch-lint
-        entry: hatch check code
-        files: \.py$
+      - id: ruff-lint-push
+        name: ruff-lint
+        entry: fyn run ruff check
         language: system
+        files: \.py$
         always_run: true
         stages: [pre-push]
       - id: mypy
         name: python-type-check
-        entry: hatch run types:check
-        files: \.py$
+        entry: fyn run --group dev mypy --install-types --non-interactive
         language: system
+        files: \.py$
         always_run: true
         stages: [pre-push]
