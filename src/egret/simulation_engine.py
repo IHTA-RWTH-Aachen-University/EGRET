@@ -53,6 +53,20 @@ class PelicanConfig:
     This dictionary contains the parameters for the simulation, such as the number of bins, speed of sound, sampling rate, etc.
     """
 
+    directivity_db_search_path: Path | None = None
+    """Search path for the directivity database.
+
+    If set to None, the directivity database will be searched in the current working directory and its subdirectories.
+
+    Available for pelican version 1.1.0 and later.
+    """
+
+    combine_paths: bool = True
+    """Whether to combine paths with the same source and receiver into a single impulse response.
+
+    Available for pelican version 1.1.0 and later.
+    """
+
     diffraction_config: dict[str, Any] = field(
         default_factory=lambda: {
             "type": "HOUTDDiffractionConfig",
@@ -87,6 +101,26 @@ class PelicanConfig:
         }
     )
     """Spreading loss configuration for Pelican."""
+
+    source_config: dict[str, Any] = field(
+        default_factory=lambda: {
+            "type": "SourceConfig",
+        }
+    )
+    """Source configuration for Pelican.
+
+    Available for pelican version 1.1.0 and later.
+    """
+
+    receiver_config: dict[str, Any] = field(
+        default_factory=lambda: {
+            "type": "PassthroughConfig",
+        }
+    )
+    """Receiver configuration for Pelican.
+
+    Available for pelican version 1.1.0 and later.
+    """
 
 
 @dataclass
@@ -202,6 +236,13 @@ class SimulationEngine:
         if not self.config.directivity_database.is_absolute():
             self.config.directivity_database = Path.cwd() / self.config.directivity_database
 
+        if (
+            self.config.pelican_config
+            and self.config.pelican_config.directivity_db_search_path is None
+            and self.config.directivity_database is not None
+        ):
+            self.config.pelican_config.directivity_db_search_path = self.config.directivity_database
+
     def run_simulation_as_dataset(
         self,
         input_geometry: Path | str,
@@ -214,6 +255,8 @@ class SimulationEngine:
         As PIGEON is configured with the Blender option, the input geometry can be a Blender file (.blend).
 
         For the PELICAN simulation, if the configured number of bins is less than the required number of bins, it will be increased to an appropriate value.
+
+        The result of the simulation is returned as an `xarray.Dataset` containing the impulse responses and associated metadata. The impulse responses are stored in a ragged array format, where the path axis is padded with NaN values to match the max number of the paths from any source-receiver pair.
 
         Args:
             input_geometry: Path to the input geometry file (e.g., a 3D model file).
@@ -237,7 +280,7 @@ class SimulationEngine:
         *,
         sources: list[pigeon.PigeonSource] | None = None,
         receivers: list[pigeon.PigeonReceiver] | None = None,
-    ) -> tuple[pf.Signal, list[str], list[str]]:
+    ) -> tuple[pf.Signal, list[str], list[str], list[list[list[str]]] | None]:
         """Run the configured simulation with the given input geometry.
 
         As PIGEON is configured with the Blender option, the input geometry can be a Blender file (.blend).
@@ -247,7 +290,7 @@ class SimulationEngine:
         Args:
             input_geometry: Path to the input geometry file (e.g., a 3D model file).
         Returns:
-            The result of the simulation as a `pyfar.Signal`, along with lists of source and receiver names.
+            The result of the simulation as a `pyfar.Signal`, along with lists of source and receiver names, and a list of path names if the simulation was run with separate paths.
         Raises:
             FileNotFoundError: If the propagation paths file is not found after running the path simulation
             ValueError: If the propagation result file does not contain the 'impulse_response' variable.
@@ -345,7 +388,7 @@ class SimulationEngine:
             self.config.pelican_config.simulation_parameters["bins"] = required_bins
 
         with pelican_config_file.open("w") as f:
-            json.dump(asdict(self.config.pelican_config), f, indent=4)
+            json.dump(asdict(self.config.pelican_config), f, indent=4, default=self._encode_default)
 
         propagation_result_file = self.working_dir / "propagation_filters.nc"
 
@@ -360,9 +403,16 @@ class SimulationEngine:
                 propagation_result_file,
                 propagation_paths_file,
             ],
-            check=True,
             capture_output=True,
+            check=False,
         )
+        if captured_output.returncode != 0:
+            logger.error("Pelican failed with return code %d", captured_output.returncode)
+            logger.error("Pelican error output: %s", captured_output.stderr.decode("utf-8"))
+            logger.error("Pelican output:\n%s", captured_output.stdout.decode("utf-8"))
+            msg = f"Pelican failed with return code {captured_output.returncode}"
+            raise RuntimeError(msg)
+
         if captured_output.stderr:
             logger.error("Pelican error output: %s", captured_output.stderr.decode("utf-8"))
         if captured_output.stdout:
@@ -415,21 +465,33 @@ class SimulationEngine:
     @staticmethod
     def convert_dataset_to_signal(
         dataset: xr.Dataset,
-    ) -> tuple[pf.Signal, list[str], list[str]]:
+    ) -> tuple[pf.Signal, list[str], list[str], list[list[list[str]]] | None]:
         """Convert an xarray Dataset to a pyfar Signal.
+
+        The xarray Dataset created from Pelican can contain NaN values for scenarios where different source-receiver pairs have different numbers of paths.
+        The impulse response is stored in a ragged array format, where the path axis is padded with NaN values to match the max number of the paths from any source-receiver pair.
+        In order to comply with the pyfar Signal format, all NaN values in the impulse response are replaced with zeros.
 
         Args:
             dataset: The xarray Dataset containing the simulation results.
         Returns:
-            A tuple containing the pyfar Signal, a list of source names, and a list of receiver names.
+            A tuple containing the pyfar Signal, a list of source names, a list of receiver names, and a list of path names if the simulation was run with separate paths, or None if the simulation was run with combined paths.
         """
         impulse_response = dataset["impulse_response"].values
         sampling_rate = dataset["sampling_rate"].values[0]
         sources_np = dataset["source"].values
         receivers_np = dataset["receiver"].values
 
+        # replace all nan values in the impulse response with zeros
+        impulse_response = np.nan_to_num(impulse_response)
+
         sources = [str(source) for source in sources_np]
         receivers = [str(receiver) for receiver in receivers_np]
+        if "path_names" in dataset:
+            channel_names_np = dataset["path_names"].values
+            channel_names = channel_names_np.tolist()
+        else:
+            channel_names = None
 
         return (
             pf.Signal(
@@ -438,4 +500,16 @@ class SimulationEngine:
             ),
             sources,
             receivers,
+            channel_names,
         )
+
+    @staticmethod
+    def _encode_default(obj):
+        """Default encoder for JSON serialization.
+
+        This is used to serialize Path objects as strings in the Pelican configuration.
+        """
+        if isinstance(obj, Path):
+            return str(obj)  # serialize as plain string[web:57][web:63]
+        msg = f"Type {type(obj)} not serializable"
+        raise TypeError(msg)
