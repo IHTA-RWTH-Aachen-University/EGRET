@@ -84,10 +84,10 @@ class CaptureOutput:
         self.read_pipe_textwrapper.close()
 
         if ctypes_flush_error is not None:
-            print(ctypes_flush_error, file=sys.stderr)  # noqa: T201
+            print(ctypes_flush_error, file=sys.stderr)
 
         if sys_flush_error is not None:
-            print(sys_flush_error, file=sys.stderr)  # noqa: T201
+            print(sys_flush_error, file=sys.stderr)
 
         os.close(self.file_descriptor_copy)
 
@@ -173,10 +173,7 @@ class CaptureOutput:
         else:
             buffer = self.prev_std_output.buffer
 
-        if not isinstance(buffer, io._WindowsConsoleIO):  # noqa: SLF001
-            return False
-
-        return True
+        return isinstance(buffer, io._WindowsConsoleIO)
 
     def set_other(self, prev_output, output):
         """

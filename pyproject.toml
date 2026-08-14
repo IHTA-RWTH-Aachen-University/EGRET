@@ -7,7 +7,7 @@ name = "egret"
 dynamic = ["version"]
 description = "Engine for Geometric Reflection and Edge diffraction Transfer"
 readme = "README.md"
-requires-python = ">=3.9"
+requires-python = ">=3.11"
 license = "Apache-2.0"
 keywords = []
 authors = [
@@ -25,9 +25,10 @@ classifiers = [
     "Programming Language :: Python :: Implementation :: PyPy",
 ]
 dependencies = [
-    "bpy>=4.1.0, < 4.5.7",
+    "pigeon_exe>=1.0.0",
+    "pelican_exe>=1.0.0",
+    "bpy~=4.5",
     "pigeon[exe,blender]",
-    "pelican_exe",
     "pyfar",
     "xarray",
 ]
@@ -52,52 +53,38 @@ egret-examples = "egret.examples.__main__:main"
 [tool.hatch.version]
 path = "src/egret/__about__.py"
 
-[tool.hatch.envs.default]
-python = "3.11"
-path = ".hatch"
-features = ["dev"]
-installer = "uv"
-
-[tool.hatch.envs.default.scripts]
-test = "pytest {args}"
-test-cov = "coverage run -m pytest tests {args}"
-cov-report = ["- coverage combine", "coverage report"]
-cov-report-html = [
-    "- coverage combine",
-    "coverage html -d cov-report-html",
+[dependency-groups]
+dev = [
+    "coverage[toml]>=6.5",
+    "pytest",
+    "pytest-mock",
+    "ruff",
+    "mypy>=1.0.0",
+    "scipy-stubs",
+    "bump-my-version",
 ]
-cov = ["test-cov", "cov-report"]
-cov-html = ["test-cov", "cov-report-html"]
-ci-test = ["coverage run -m pytest --junitxml=report.xml tests", "cov-report", "coverage xml"]
-examples = "py src/egret/examples/__main__.py {args}"
-
-[tool.hatch.envs.default.env-vars]
-UV_EXTRA_INDEX_URL = "https://git.rwth-aachen.de/api/v4/projects/109567/packages/pypi/simple"
-
-[[tool.hatch.envs.test.matrix]]
-python = ["3.9", "3.10", "3.11", "3.12", "3.13"]
-
-[tool.hatch.envs.types]
-extra-dependencies = ["mypy>=1.0.0", "scipy-stubs"]
-[tool.hatch.envs.types.scripts]
-check = "mypy --install-types --non-interactive {args:src/egret tests}"
-
-[tool.hatch.envs.docs]
-detached = true
-dependencies = [
-  "mkdocs",
-  "mkdocs-material<9.6.23",
-  "mkdocstrings[python]>=0.18",
-  "black",
-  "docstr-coverage",
-  "mkdocs-api-autonav",
-  "markdown-exec"
+docs = [
+    "mkdocs",
+    "mkdocs-material",
+    "mkdocstrings[python]>=0.18",
+    "black",
+    "docstr-coverage",
+    "mkdocs-api-autonav",
+    "markdown-exec",
 ]
-[tool.hatch.envs.docs.scripts]
-build = "mkdocs build"
-serve = "mkdocs serve"
-build-artifacts = "mkdocs build --no-directory-urls"
-doc-cov = "docstr-coverage src/egret -b docs --skip-init"
+
+[tool.fyn]
+default-groups = ["dev"]
+
+[tool.fyn.sources]
+pelican_exe = { index = "ihta-package-registry" }
+pigeon = { index = "ihta-package-registry" }
+pigeon_exe = { index = "ihta-package-registry" }
+
+[[tool.fyn.index]]
+name = "ihta-package-registry"
+url = "https://git.rwth-aachen.de/api/v4/projects/109567/packages/pypi/simple"
+explicit = true
 
 [tool.ruff]
 target-version = "py39"
@@ -173,21 +160,17 @@ message = "Bump version: {current_version} → {new_version}"
 commit_args = "-i CHANGELOG.md"
 setup_hooks = []
 post_commit_hooks = []
-pre_commit_hooks = ["hatch run py scripts/advance_changelog.py"]
+pre_commit_hooks = []
 
 [[tool.bumpversion.files]]
 filename = "src/egret/__about__.py"
 search = "__version__ = \"{current_version}\""
 replace = "__version__ = \"{new_version}\""
 
-[tool.uv.sources]
-pelican_exe = { index = "ihta-package-registry" }
-pigeon = { index = "ihta-package-registry" }
-pigeon_exe = { index = "ihta-package-registry" }
-
-[[tool.uv.index]]
-name = "ihta-package-registry"
-url = "https://git.rwth-aachen.de/api/v4/projects/109567/packages/pypi/simple"
+[[tool.bumpversion.files]]
+filename = "CHANGELOG.md"
+search = "## \\[Unreleased\\]"
+replace = "## [Unreleased]\n\n## [{new_version}] - {now:%Y-%m-%d}"
 
 [[tool.mypy.overrides]]
 module = [

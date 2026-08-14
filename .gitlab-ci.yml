@@ -36,19 +36,21 @@ changelog-updated:
 format:
   stage: pretest
   script:
-    - hatch fmt --check --formatter
+    - fyn run ruff format --check .
     - if(!$?) { Exit $LASTEXITCODE }
 
 lint:
   stage: pretest
   script:
-    - hatch fmt --check --linter
+    - fyn run ruff check .
     - if(!$?) { Exit $LASTEXITCODE }
 
 test-and-coverage:
   stage: test
   script:
-    - hatch run ci-test
+    - fyn run coverage run -m pytest --junitxml=report.xml tests
+    - fyn run coverage report
+    - fyn run coverage xml
     - if(!$?) { Exit $LASTEXITCODE }
   rules:
     - if: $CI_PIPELINE_SOURCE == "merge_request_event"
@@ -71,8 +73,8 @@ doc-build:
   stage: build
   script:
     - |
-      hatch run docs:doc-cov
-      hatch run docs:build-artifacts
+      fyn run --group docs docstr-coverage src/egret -b docs --skip-init
+      fyn run --group docs mkdocs build --no-directory-urls
       if(!$?) { Exit $LASTEXITCODE }
   coverage: '/Total coverage: 100(?:\.0+)?\%|[1-9]?\d(?:\.\d+)?\%/'
   artifacts:
@@ -103,7 +105,7 @@ pages:
 build-wheel:
   stage: build
   script:
-    - hatch build -c
+    - fyn build
   artifacts:
     paths:
       - dist/
@@ -114,9 +116,9 @@ publish:
   stage: publish
   needs: [build-wheel]
   variables:
-    HATCH_INDEX_USER: gitlab-ci-token
-    HATCH_INDEX_AUTH: $CI_JOB_TOKEN
+    UV_PUBLISH_USERNAME: gitlab-ci-token
+    UV_PUBLISH_TOKEN: $CI_JOB_TOKEN
   script:
-    - hatch publish --repo ${IHTA_PKG_REGISTRY}
+    - fyn publish --publish-url ${IHTA_PKG_REGISTRY}
   rules:
     - if: $CI_COMMIT_TAG =~ /^v\d+\.\d+\.\d+(-rc\d+)?/
