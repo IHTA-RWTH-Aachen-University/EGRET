@@ -47,6 +47,9 @@ Homepage = "https://git.rwth-aachen.de/ihta/simulation/egret#readme"
 Issues = "https://git.rwth-aachen.de/ihta/simulation/egret/issues"
 Source = "https://git.rwth-aachen.de/ihta/simulation/egret"
 
+[project.scripts]
+egret-examples = "egret.examples.__main__:main"
+
 [tool.hatch.version]
 path = "src/egret/__about__.py"
 
@@ -123,7 +126,7 @@ keep-runtime-typing = true
 source_pkgs = ["egret"]
 branch = true
 parallel = true
-omit = ["src/egret/__about__.py", "src/egret/_detail/std_redirect.py"]
+omit = ["src/egret/__about__.py", "src/egret/_detail/std_redirect.py", "src/egret/examples/*"]
 
 [tool.coverage.paths]
 egret = ["src/egret"]
