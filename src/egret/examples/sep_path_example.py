@@ -1,5 +1,3 @@
-# ruff: noqa: T201
-
 """Example for using the egret package to run a simulation and separate path."""
 
 import logging

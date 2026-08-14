@@ -1,5 +1,3 @@
-# ruff: noqa: T201
-
 """Example runner for the egret package."""
 
 import importlib
@@ -45,7 +43,7 @@ def main():
         example_index = int(sys.argv[1])
 
     if example_index == index_open_folder:
-        os.startfile(current_path)  # noqa: S606
+        os.startfile(current_path)
         return
 
     if example_index == index_open_scene:
@@ -53,7 +51,7 @@ def main():
         if not scene_file.exists():
             print(f"Scene file '{scene_file}' does not exist.")
             return
-        os.startfile(scene_file)  # noqa: S606
+        os.startfile(scene_file)
         return
 
     if example_index == index_exit:
