@@ -18,6 +18,11 @@ theme:
 extra_css:
   - css/custom.css
 
+extra_javascript:
+  - js/mathjax.js
+  - https://unpkg.com/mathjax@3/es5/tex-mml-chtml.js
+
+
 copyright: Copyright &copy; 2025-present Pascal Palenda & Institute for Hearing Technology and Acoustics (IHTA), RWTH Aachen University
 
 extra:
@@ -33,7 +38,15 @@ repo_name: EGRET
 repo_url: https://git.rwth-aachen.de/ihta/simulation/egret
 
 nav:
-  - Home: index.md
+  - Home:
+    - index.md
+    - Changelog: changelog.md
+    - License: license.md
+  - How to's:
+    - how_to/index.md
+    - Basic usage: how_to/basic.md
+    - Advanced usage: how_to/advanced.md
+    - General notes: how_to/notes.md
 
 markdown_extensions:
   - footnotes
@@ -42,14 +55,20 @@ markdown_extensions:
   - attr_list
   - admonition
   - pymdownx.details
-  - pymdownx.superfences
+  - pymdownx.superfences:
+      custom_fences:
+        - name: mermaid
+          class: mermaid
+          format: !!python/name:pymdownx.superfences.fence_code_format
   - md_in_html
   - pymdownx.arithmatex:
       generic: true
-  - pymdownx.superfences
+  - pymdownx.snippets:
+      check_paths: true
 
 plugins:
   - markdown-exec
+  - panzoom
   - mkdocstrings:
       handlers: 
         python:
@@ -75,4 +94,7 @@ plugins:
       modules:
         - src/egret
       nav_section_title: "Developers"
+      module_options:
+        egret.examples.*:
+          show_source: true
   - search

@@ -9,6 +9,7 @@ from __future__ import annotations
 import json
 import logging
 import subprocess
+import warnings
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -33,7 +34,7 @@ class PelicanConfig:
     It mirrors the structure of the Pelican configuration, this is not yet generated from Pelican itself.
     As such, new parameters may not be available in this class until they are added manually.
 
-    For more details on the available modules and their parameters, please refer to the Pelican documentation.
+    For more details on the available modules and their parameters, please refer to the [Pelican documentation](https://git.rwth-aachen.de/ita/ITAPropagationModels/-/blob/master/idl/ppe_config.webidl?ref_type=heads){target="_blank"}.
     """
 
     simulation_parameters: dict[str, Any] = field(
@@ -258,6 +259,9 @@ class SimulationEngine:
 
         The result of the simulation is returned as an `xarray.Dataset` containing the impulse responses and associated metadata. The impulse responses are stored in a ragged array format, where the path axis is padded with NaN values to match the max number of the paths from any source-receiver pair.
 
+        Danger:
+            In the returned `xarray.Dataset`, the source-receiver mapping is _not_ sorted in any particular order.
+
         Args:
             input_geometry: Path to the input geometry file (e.g., a 3D model file).
         Returns:
@@ -286,6 +290,9 @@ class SimulationEngine:
         As PIGEON is configured with the Blender option, the input geometry can be a Blender file (.blend).
 
         For the PELICAN simulation, if the configured number of bins is less than the required number of bins, it will be increased to an appropriate value.
+
+        Danger:
+            In the returned 'sources' and 'receivers', the source-receiver mapping is _not_ sorted in any particular order.
 
         Args:
             input_geometry: Path to the input geometry file (e.g., a 3D model file).
@@ -380,8 +387,6 @@ class SimulationEngine:
         required_bins = int(2 ** np.ceil(np.log2(required_samples) - 1)) + 1
 
         if self.config.pelican_config.simulation_parameters["bins"] < required_bins:
-            import warnings
-
             msg = f"Required number of bins ({required_bins}) is greater than the configured number of bins ({self.config.pelican_config.simulation_parameters['bins']}). Increasing the number of bins to the required value."
 
             warnings.warn(msg, UserWarning, stacklevel=2)

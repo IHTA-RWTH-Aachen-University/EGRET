@@ -5,6 +5,7 @@
 
 import ctypes
 import io
+import logging
 import os
 import queue
 import sys
@@ -186,8 +187,6 @@ class CaptureOutput:
             prev_output: Previous output to replace.
             output: New output to set.
         """
-
-        import logging
 
         for logger in logging.root.manager.loggerDict.values():
             for handler in getattr(logger, "handlers", ()):

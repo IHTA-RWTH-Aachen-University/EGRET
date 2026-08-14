@@ -16,11 +16,7 @@ authors = [
 classifiers = [
     "Development Status :: 1 - Planning",
     "Programming Language :: Python",
-    "Programming Language :: Python :: 3.9",
-    "Programming Language :: Python :: 3.10",
     "Programming Language :: Python :: 3.11",
-    "Programming Language :: Python :: 3.12",
-    "Programming Language :: Python :: 3.13",
     "Programming Language :: Python :: Implementation :: CPython",
     "Programming Language :: Python :: Implementation :: PyPy",
 ]
@@ -65,12 +61,13 @@ dev = [
 ]
 docs = [
     "mkdocs",
-    "mkdocs-material",
+    "mkdocs-material<9.6.23",
     "mkdocstrings[python]>=0.18",
     "black",
     "docstr-coverage",
     "mkdocs-api-autonav",
     "markdown-exec",
+    "mkdocs-panzoom-plugin"
 ]
 
 [tool.fyn]
@@ -89,6 +86,7 @@ explicit = true
 [tool.ruff]
 target-version = "py39"
 line-length = 120
+extend-exclude = ["*.md"]
 
 [tool.ruff.lint]
 ignore = [
