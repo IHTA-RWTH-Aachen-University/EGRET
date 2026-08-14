@@ -15,3 +15,4 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 
 - Use the `IHTA Package Registry` for publishing packages (!2)
+- Switch from hatch to fyn for package management (!5)
