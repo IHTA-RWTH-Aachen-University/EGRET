@@ -157,12 +157,17 @@ message = "Bump version: {current_version} → {new_version}"
 commit_args = "-i CHANGELOG.md"
 setup_hooks = []
 post_commit_hooks = []
-pre_commit_hooks = ["fyn run python scripts/advance_changelog.py"]
+pre_commit_hooks = []
 
 [[tool.bumpversion.files]]
 filename = "src/egret/__about__.py"
 search = "__version__ = \"{current_version}\""
 replace = "__version__ = \"{new_version}\""
+
+[[tool.bumpversion.files]]
+filename = "CHANGELOG.md"
+search = "## \\[Unreleased\\]"
+replace = "## [Unreleased]\n\n## [{new_version}] - {now:%Y-%m-%d}"
 
 [[tool.mypy.overrides]]
 module = [
