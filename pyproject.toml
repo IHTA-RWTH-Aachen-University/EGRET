@@ -21,10 +21,11 @@ classifiers = [
     "Programming Language :: Python :: Implementation :: PyPy",
 ]
 dependencies = [
-    "pigeon_exe>=1.0.0",
-    "pelican_exe>=1.0.0",
+    "pigeon_exe>=1.0.1",
+    "pelican_exe>=1.1.0",
     "bpy~=4.5",
     "pigeon[exe,blender]",
+    "pelican[exe]",
     "pyfar",
     "xarray",
 ]
