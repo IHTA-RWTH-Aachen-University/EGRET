@@ -161,6 +161,9 @@ def update_metadata(
     metadata.setdefault("metadata", {})
 
     if version:
+        if version.startswith("v"):
+            version = version.replace("v", "")
+
         metadata["metadata"]["version"] = version
 
     metadata["metadata"].setdefault("publication_date", datetime.datetime.now(datetime.timezone.utc).date().isoformat())
