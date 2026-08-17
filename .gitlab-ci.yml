@@ -122,3 +122,11 @@ publish:
     - fyn publish --publish-url ${IHTA_PKG_REGISTRY}
   rules:
     - if: $CI_COMMIT_TAG =~ /^v\d+\.\d+\.\d+(-rc\d+)?/
+
+zenodo:
+  stage: publish
+  needs: [build-wheel]
+  script:
+    - fyn run scripts/zenodo_publish.py --repository zenodo --metadata .zenodo.json --clear-existing-files dist/egret*
+  rules:
+    - if: $CI_COMMIT_TAG =~ /^v\d+\.\d+\.\d+(-rc\d+)?/
