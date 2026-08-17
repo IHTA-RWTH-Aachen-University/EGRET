@@ -145,11 +145,12 @@ def test_simulation_engine__run_propagation_simulation(mocker, tmpdir):
         result = sim_engine._run_propagation_simulation(Path("foobar"))
         assert any("Increasing the number of bins" in str(warn.message) for warn in w)
     assert sim_engine.config.pelican_config is not None
+    assert sim_engine.config.pelican_config.simulation_parameters is not None
+    assert sim_engine.config.pelican_config.simulation_parameters.bins is not None
     assert (
-        sim_engine.config.pelican_config.simulation_parameters["bins"]
-        > egret.PelicanConfig().simulation_parameters["bins"]
+        sim_engine.config.pelican_config.simulation_parameters.bins > egret.PelicanConfig().simulation_parameters.bins
     )
-    assert sim_engine.config.pelican_config.simulation_parameters["sampling_rate"] == 96000
+    assert sim_engine.config.pelican_config.simulation_parameters.sampling_rate == 96000
 
     assert mock_subprocess.call_count == 1
     subprocess_cmds = mock_subprocess.call_args.args[0]
@@ -297,7 +298,7 @@ def test_simulation_engine_directivity_database_passed_to_pelican(tmpdir):
 
     sim_engine = egret.SimulationEngine(config=sim_config)
 
-    assert sim_engine.config.directivity_database == sim_engine.config.pelican_config.directivity_db_search_path  # type: ignore
+    assert sim_engine.config.directivity_database == Path(sim_engine.config.pelican_config.directivity_db_search_path)  # type: ignore
 
 
 def test_simulation_engine_material_database_no_override(tmpdir):
@@ -310,7 +311,7 @@ def test_simulation_engine_material_database_no_override(tmpdir):
     sim_config.directivity_database = path_1
     sim_config.pelican_config.directivity_db_search_path = path_2  # type: ignore
     sim_engine = egret.SimulationEngine(config=sim_config)
-    assert sim_engine.config.directivity_database != sim_engine.config.pelican_config.directivity_db_search_path  # type: ignore
+    assert sim_engine.config.directivity_database != Path(sim_engine.config.pelican_config.directivity_db_search_path)  # type: ignore
 
 
 def test_simulation_engine__encode_default():

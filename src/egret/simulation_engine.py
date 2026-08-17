@@ -304,7 +304,9 @@ class SimulationEngine:
 
         pelican_project = PelicanProject(working_dir=self.working_dir, config=self.config.pelican_config)
 
-        pelican_project.run_impulse_response(propagation_paths_file=propagation_paths_file, output_file=propagation_result_file)
+        pelican_project.run_impulse_response(
+            propagation_paths_file=propagation_paths_file, output_file=propagation_result_file
+        )
 
         result_data = xr.open_dataset(propagation_result_file)
 
