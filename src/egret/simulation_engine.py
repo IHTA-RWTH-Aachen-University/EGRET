@@ -12,6 +12,7 @@ import warnings
 from dataclasses import dataclass, field
 from pathlib import Path
 from tempfile import TemporaryDirectory
+from typing import TypeAlias
 
 import numpy as np
 import pelican.pelican_config as PelicanCfg
@@ -24,7 +25,7 @@ from egret._detail.std_redirect import CaptureStderr, CaptureStdout
 
 logger = logging.getLogger(__name__)
 
-PelicanConfig = PelicanCfg.PPE_Config
+PelicanConfig: TypeAlias = PelicanCfg.PPE_Config
 
 
 @dataclass
