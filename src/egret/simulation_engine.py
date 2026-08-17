@@ -8,120 +8,23 @@ from __future__ import annotations
 
 import json
 import logging
-import subprocess
 import warnings
-from dataclasses import asdict, dataclass, field
+from dataclasses import dataclass, field
 from pathlib import Path
 from tempfile import TemporaryDirectory
-from typing import Any
 
 import numpy as np
+import pelican.pelican_config as PelicanCfg
 import pigeon
 import pyfar as pf
 import xarray as xr
-from pelican_exe import EXECUTABLE_PATH as PELICAN_EXE_PATH
+from pelican.pelican_project import PelicanProject
 
 from egret._detail.std_redirect import CaptureStderr, CaptureStdout
 
 logger = logging.getLogger(__name__)
 
-
-@dataclass
-class PelicanConfig:
-    """Configuration for Pelican propagation simulation.
-
-    This class contains the configuration for the Pelican propagation simulation.
-    It mirrors the structure of the Pelican configuration, this is not yet generated from Pelican itself.
-    As such, new parameters may not be available in this class until they are added manually.
-
-    For more details on the available modules and their parameters, please refer to the [Pelican documentation](https://git.rwth-aachen.de/ita/ITAPropagationModels/-/blob/master/idl/ppe_config.webidl?ref_type=heads){target="_blank"}.
-    """
-
-    simulation_parameters: dict[str, Any] = field(
-        default_factory=lambda: {
-            "bins": 2**10 + 1,
-            "speed_of_sound": 343.0,
-            "sampling_rate": 44100.0,
-            "eps_precision": 1e-6,
-            "air_density": 1.2041,
-            "air_temperature": 20.0,
-            "humidity": 0.8,
-            "static_pressure": 101325.0,
-        }
-    )
-    """Simulation parameters for Pelican.
-
-    This dictionary contains the parameters for the simulation, such as the number of bins, speed of sound, sampling rate, etc.
-    """
-
-    directivity_db_search_path: Path | None = None
-    """Search path for the directivity database.
-
-    If set to None, the directivity database will be searched in the current working directory and its subdirectories.
-
-    Available for pelican version 1.1.0 and later.
-    """
-
-    combine_paths: bool = True
-    """Whether to combine paths with the same source and receiver into a single impulse response.
-
-    Available for pelican version 1.1.0 and later.
-    """
-
-    diffraction_config: dict[str, Any] = field(
-        default_factory=lambda: {
-            "type": "HOUTDDiffractionConfig",
-        }
-    )
-    """Diffraction configuration for Pelican."""
-
-    reflection_config: dict[str, Any] = field(
-        default_factory=lambda: {
-            "type": "BasicReflectionConfig",
-        }
-    )
-    """Reflection configuration for Pelican."""
-
-    air_attenuation_config: dict[str, Any] = field(
-        default_factory=lambda: {
-            "type": "AirAttenuationISO9613Config",
-        }
-    )
-    """Air attenuation configuration for Pelican."""
-
-    propagation_delay_config: dict[str, Any] = field(
-        default_factory=lambda: {
-            "type": "HomogeneousPropagationDelayConfig",
-        }
-    )
-    """Propagation delay configuration for Pelican."""
-
-    spreading_loss_config: dict[str, Any] = field(
-        default_factory=lambda: {
-            "type": "SpreadingLossKimConfig",
-        }
-    )
-    """Spreading loss configuration for Pelican."""
-
-    source_config: dict[str, Any] = field(
-        default_factory=lambda: {
-            "type": "SourceConfig",
-        }
-    )
-    """Source configuration for Pelican.
-
-    Available for pelican version 1.1.0 and later.
-    """
-
-    receiver_config: dict[str, Any] = field(
-        default_factory=lambda: {
-            "type": "PassthroughConfig",
-        }
-    )
-    """Receiver configuration for Pelican.
-
-    Available for pelican version 1.1.0 and later.
-    """
+PelicanConfig = PelicanCfg.PPE_Config
 
 
 @dataclass
@@ -242,7 +145,7 @@ class SimulationEngine:
             and self.config.pelican_config.directivity_db_search_path is None
             and self.config.directivity_database is not None
         ):
-            self.config.pelican_config.directivity_db_search_path = self.config.directivity_database
+            self.config.pelican_config.directivity_db_search_path = str(self.config.directivity_database)
 
     def run_simulation_as_dataset(
         self,
@@ -377,51 +280,31 @@ class SimulationEngine:
         if self.config.pelican_config is None:
             self.config.pelican_config = PelicanConfig()
 
-        pelican_config_file = self.working_dir / "pelican_config.json"
-
-        self.config.pelican_config.simulation_parameters["sampling_rate"] = self.config.sampling_rate
+        if self.config.pelican_config.simulation_parameters is None:
+            self.config.pelican_config.simulation_parameters = PelicanCfg.SimulationParameters()
+        self.config.pelican_config.simulation_parameters.sampling_rate = self.config.sampling_rate
 
         longest_path = self._determine_longest_path(propagation_paths_file)
-        speed_of_sound = self.config.pelican_config.simulation_parameters.get("speed_of_sound", 343.0)
+        speed_of_sound = self.config.pelican_config.simulation_parameters.speed_of_sound
+        if speed_of_sound is None:
+            speed_of_sound = 343.0  # default value in m/s
         required_samples = np.ceil(longest_path / speed_of_sound * self.config.sampling_rate)
         required_bins = int(2 ** np.ceil(np.log2(required_samples) - 1)) + 1
 
-        if self.config.pelican_config.simulation_parameters["bins"] < required_bins:
-            msg = f"Required number of bins ({required_bins}) is greater than the configured number of bins ({self.config.pelican_config.simulation_parameters['bins']}). Increasing the number of bins to the required value."
+        if (
+            self.config.pelican_config.simulation_parameters.bins is None
+            or self.config.pelican_config.simulation_parameters.bins < required_bins
+        ):
+            msg = f"Required number of bins ({required_bins}) is greater than the configured number of bins ({self.config.pelican_config.simulation_parameters.bins}). Increasing the number of bins to the required value."
 
             warnings.warn(msg, UserWarning, stacklevel=2)
-            self.config.pelican_config.simulation_parameters["bins"] = required_bins
-
-        with pelican_config_file.open("w") as f:
-            json.dump(asdict(self.config.pelican_config), f, indent=4, default=self._encode_default)
+            self.config.pelican_config.simulation_parameters.bins = required_bins
 
         propagation_result_file = self.working_dir / "propagation_filters.nc"
 
-        captured_output = subprocess.run(
-            [
-                PELICAN_EXE_PATH,
-                "-c",
-                pelican_config_file,
-                "-f",
-                "ir",
-                "-o",
-                propagation_result_file,
-                propagation_paths_file,
-            ],
-            capture_output=True,
-            check=False,
-        )
-        if captured_output.returncode != 0:
-            logger.error("Pelican failed with return code %d", captured_output.returncode)
-            logger.error("Pelican error output: %s", captured_output.stderr.decode("utf-8"))
-            logger.error("Pelican output:\n%s", captured_output.stdout.decode("utf-8"))
-            msg = f"Pelican failed with return code {captured_output.returncode}"
-            raise RuntimeError(msg)
+        pelican_project = PelicanProject(working_dir=self.working_dir, config=self.config.pelican_config)
 
-        if captured_output.stderr:
-            logger.error("Pelican error output: %s", captured_output.stderr.decode("utf-8"))
-        if captured_output.stdout:
-            logger.debug("Pelican output:\n%s", captured_output.stdout.decode("utf-8"))
+        pelican_project.run_impulse_response(propagation_paths_file=propagation_paths_file, output_file=propagation_result_file)
 
         result_data = xr.open_dataset(propagation_result_file)
 
