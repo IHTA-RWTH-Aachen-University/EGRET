@@ -114,7 +114,7 @@ def test_simulation_engine__run_path_simulation(mocker, tmpdir):
 
 
 def test_simulation_engine__run_propagation_simulation(mocker, tmpdir):
-    mock_subprocess = mocker.patch("egret.simulation_engine.subprocess.run")
+    mock_subprocess = mocker.patch("pelican.pelican_project.subprocess.run")
     mock_subprocess.return_value.stdout = b"Simulation completed successfully."
     mock_subprocess.return_value.stderr = b"Error during simulation."
     mock_subprocess.return_value.returncode = 0
@@ -172,7 +172,7 @@ def test_simulation_engine__run_propagation_simulation(mocker, tmpdir):
 def test_simulation_engine__run_propagation_simulation_unsupported_pelican_result(
     mocker,
 ):
-    mock_subprocess = mocker.patch("egret.simulation_engine.subprocess.run")
+    mock_subprocess = mocker.patch("pelican.pelican_project.subprocess.run")
     mock_subprocess.return_value.stdout = b"Simulation completed successfully."
     mock_subprocess.return_value.stderr = b"Error during simulation."
     mock_subprocess.return_value.returncode = 0
@@ -320,7 +320,7 @@ def test_simulation_engine__encode_default():
 
 
 def test_simulation_engine__run_propagation_simulation_pelican_fail(mocker, tmpdir):
-    mock_subprocess = mocker.patch("egret.simulation_engine.subprocess.run")
+    mock_subprocess = mocker.patch("pelican.pelican_project.subprocess.run")
     mock_subprocess.return_value.stdout = b"Simulation completed successfully."
     mock_subprocess.return_value.stderr = b"Error during simulation."
     mock_subprocess.return_value.returncode = 1
