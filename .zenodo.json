@@ -1,0 +1,40 @@
+{
+    "metadata": {
+        "upload_type": "software",
+        "title": "EGRET: Engine for Geometric Reflection and Edge diffraction Transfer",
+        "description": "EGRET is a convenience python package for running static, geometric acoustic impulse responses simulations.\nFor more information, please visit: <a href=\"https://www.virtualacoustics.org/GA/projects/#egret\">EGRET Project Page</a>",
+        "license": "apache-2.0",
+        "keywords": [
+            "auralization",
+            "outdoor",
+            "urban"
+        ],
+        "creators": [
+            {
+                "name": "Palenda, Pascal",
+                "affiliation": "RWTH Aachen University",
+                "orcid": "0009-0008-0087-9963"
+            }
+        ],
+        "contributors": [
+            {
+                "affiliation": null,
+                "name": "Vorlaender, Michael",
+                "orcid": "0000-0002-7010-8370",
+                "type": "Supervisor"
+            },
+            {
+                "name": "Institute for Hearing Technology and Acoustics, RWTH Aachen University",
+                "type": "HostingInstitution"
+            }
+        ],
+        "communities": [
+            {
+                "identifier": "ihta"
+            }
+        ],
+        "custom": {
+            "code:codeRepository": "https://git.rwth-aachen.de/ihta/simulation/egret"
+        }
+    }
+}
