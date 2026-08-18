@@ -116,7 +116,6 @@ publish:
   stage: publish
   needs: [build-wheel]
   variables:
-    UV_PUBLISH_USERNAME: gitlab-ci-token
     UV_PUBLISH_TOKEN: $CI_JOB_TOKEN
   script:
     - fyn publish --publish-url ${IHTA_PKG_REGISTRY}
