@@ -7,26 +7,26 @@ repos:
     hooks:
       - id: ruff-format
         name: ruff-format
-        entry: fyn run ruff format --check
+        entry: fyn tool run ruff format --check
         language: system
         files: \.py$
         stages: [pre-commit]
       - id: ruff-lint
         name: ruff-lint
-        entry: fyn run ruff check
+        entry: fyn tool run ruff check
         language: system
         files: \.py$
         stages: [pre-commit]
       - id: ruff-format-push
         name: ruff-format
-        entry: fyn run ruff format --check
+        entry: fyn tool run ruff format --check
         language: system
         files: \.py$
         always_run: true
         stages: [pre-push]
       - id: ruff-lint-push
         name: ruff-lint
-        entry: fyn run ruff check
+        entry: fyn tool run ruff check
         language: system
         files: \.py$
         always_run: true

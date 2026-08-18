@@ -21,10 +21,11 @@ classifiers = [
     "Programming Language :: Python :: Implementation :: PyPy",
 ]
 dependencies = [
-    "pigeon_exe>=1.0.0",
-    "pelican_exe>=1.0.0",
+    "pigeon_exe>=1.0.1",
+    "pelican_exe>=1.1.0",
     "bpy~=4.5",
     "pigeon[exe,blender]",
+    "pelican[exe]",
     "pyfar",
     "xarray",
 ]
@@ -58,6 +59,7 @@ dev = [
     "mypy>=1.0.0",
     "scipy-stubs",
     "bump-my-version",
+    "requests",
 ]
 docs = [
     "mkdocs",
@@ -74,6 +76,7 @@ docs = [
 default-groups = ["dev"]
 
 [tool.fyn.sources]
+pelican = { index = "ihta-package-registry" }
 pelican_exe = { index = "ihta-package-registry" }
 pigeon = { index = "ihta-package-registry" }
 pigeon_exe = { index = "ihta-package-registry" }
