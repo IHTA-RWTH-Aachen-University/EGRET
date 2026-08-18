@@ -59,6 +59,7 @@ dev = [
     "mypy>=1.0.0",
     "scipy-stubs",
     "bump-my-version",
+    "requests",
 ]
 docs = [
     "mkdocs",
@@ -75,6 +76,7 @@ docs = [
 default-groups = ["dev"]
 
 [tool.fyn.sources]
+pelican = { index = "ihta-package-registry" }
 pelican_exe = { index = "ihta-package-registry" }
 pigeon = { index = "ihta-package-registry" }
 pigeon_exe = { index = "ihta-package-registry" }
