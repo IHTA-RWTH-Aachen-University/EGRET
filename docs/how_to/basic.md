@@ -69,7 +69,7 @@ In the working directory, the simulation files are created and the simulation is
 ```
 
 With the simulation engine created, the simulation can be run.
-For this two options are available: [`run_simulation_as_signal`](../reference/egret/simulation_engine.md#egret.SimulationEngine.run_simulation_as_signal) and [`run_simulation_as_dataset`](../reference/egret/simulation_engine.md#egret.SimulationEngine.run_simulation_as_dataset).
+For this two options are available: [`run_simulation_as_signal`](../reference/egret/simulation_engine.md#egret.simulation_engine.SimulationEngine.run_simulation_as_signal) and [`run_simulation_as_dataset`](../reference/egret/simulation_engine.md#egret.simulation_engine.SimulationEngine.run_simulation_as_dataset).
 The first option runs the simulation and returns the results as a `pyfar.Signal` object, while the second option returns the simulation as an `xarray.Dataset` object containing the results.
 For the basic usage, the first option is sufficient.
 The second option can be useful if more control over the result is needed as the `xarray.Dataset` stores the impulse responses and metadata in a structured way.
