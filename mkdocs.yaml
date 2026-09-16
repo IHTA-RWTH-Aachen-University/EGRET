@@ -73,6 +73,12 @@ plugins:
       handlers: 
         python:
           paths: [src]
+          load_external_modules: true
+          inventories:
+            - https://ita.pages.rwth-aachen.de/ITAPropagationModels/objects.inv
+            - https://pyfar.readthedocs.io/en/stable/objects.inv
+            - https://docs.python.org/3/objects.inv
+            - https://docs.xarray.dev/en/stable/objects.inv
           options:
             docstring_options:
               ignore_init_summary: true
