@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- Examples and documentation were missing changes due to PELCIAN updates (!8)
+
 ## [0.1.0] - 2026-08-18
 
 ### Added
@@ -21,3 +25,4 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Use the `IHTA Package Registry` for publishing packages (!2)
 - Switch from hatch to fyn for package management (!5)
+- Update to the new bird versions (!7)
