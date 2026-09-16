@@ -10,6 +10,7 @@ import numpy as np
 import pyfar as pf
 import pytest
 import xarray as xr
+from pelican import pelican_config
 
 import egret
 
@@ -147,9 +148,9 @@ def test_simulation_engine__run_propagation_simulation(mocker, tmpdir):
     assert sim_engine.config.pelican_config is not None
     assert sim_engine.config.pelican_config.simulation_parameters is not None
     assert sim_engine.config.pelican_config.simulation_parameters.bins is not None
-    assert (
-        sim_engine.config.pelican_config.simulation_parameters.bins > egret.PelicanConfig().simulation_parameters.bins
-    )
+    default_bins = pelican_config.SimulationParameters().bins
+    assert default_bins is not None
+    assert sim_engine.config.pelican_config.simulation_parameters.bins > default_bins
     assert sim_engine.config.pelican_config.simulation_parameters.sampling_rate == 96000
 
     assert mock_subprocess.call_count == 1
