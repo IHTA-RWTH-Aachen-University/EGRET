@@ -12,7 +12,7 @@
 
 ---
 
-EGRET is a thin wrapper around [PIGEON](https://www.virtualacoustics.de/GA/iem/#pigeon) and [PELICAN](https://git.rwth-aachen.de/ita/ITAPropagationModels/-/tree/propagationParameterCalculation/apps/pelican?ref_type=heads) to provide a Python interface for the simulation of urban sound propagation in static scenarios.
+EGRET is a thin wrapper around [PIGEON](https://www.virtualacoustics.de/GA/projects.html#pigeon) and [PELICAN](https://www.virtualacoustics.de/GA/projects.html#pelican) to provide a Python interface for the simulation of urban sound propagation in static scenarios.
 EGRET considers specular reflection and edge diffraction as well as air absorption, spread loss and propagation delay.
 
 For a more in-depth documentation, please refer to the [documentation](https://ihta.pages.rwth-aachen.de/simulation/egret/).
