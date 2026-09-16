@@ -10,10 +10,9 @@ It allows to run a full simulation workflow from 3D model to sound propagation r
 from pigeon.pigeon_config import PigeonReceiver as Receiver
 from pigeon.pigeon_config import PigeonSource as Source
 
-from egret.simulation_engine import PelicanConfig, SimulationConfig, SimulationEngine
+from egret.simulation_engine import SimulationConfig, SimulationEngine
 
 __all__ = [
-    "PelicanConfig",
     "Receiver",
     "SimulationConfig",
     "SimulationEngine",
