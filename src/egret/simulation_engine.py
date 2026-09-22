@@ -12,20 +12,17 @@ import warnings
 from dataclasses import dataclass, field
 from pathlib import Path
 from tempfile import TemporaryDirectory
-from typing import TypeAlias
 
 import numpy as np
-import pelican.pelican_config as PelicanCfg
 import pigeon
 import pyfar as pf
 import xarray as xr
+from pelican.pelican_config import PPE_Config, SimulationParameters
 from pelican.pelican_project import PelicanProject
 
 from egret._detail.std_redirect import CaptureStderr, CaptureStdout
 
 logger = logging.getLogger(__name__)
-
-PelicanConfig: TypeAlias = PelicanCfg.PPE_Config
 
 
 @dataclass
@@ -68,7 +65,7 @@ class SimulationConfig:
     If an absolute path is provided, it will be used as is.
     """
 
-    pelican_config: PelicanConfig | None = field(default_factory=lambda: PelicanConfig())
+    pelican_config: PPE_Config | None = field(default_factory=lambda: PPE_Config())
     """Configuration for the Pelican propagation simulation."""
 
 
@@ -279,10 +276,10 @@ class SimulationEngine:
             ValueError: If the propagation result file does not contain the 'impulse_response' variable
         """
         if self.config.pelican_config is None:
-            self.config.pelican_config = PelicanConfig()
+            self.config.pelican_config = PPE_Config()
 
         if self.config.pelican_config.simulation_parameters is None:
-            self.config.pelican_config.simulation_parameters = PelicanCfg.SimulationParameters()
+            self.config.pelican_config.simulation_parameters = SimulationParameters()
         self.config.pelican_config.simulation_parameters.sampling_rate = self.config.sampling_rate
 
         longest_path = self._determine_longest_path(propagation_paths_file)

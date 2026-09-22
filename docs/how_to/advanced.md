@@ -23,26 +23,23 @@ For easier usage, the "Viewport Display" "Color" can also be changed (4).
 In edit mode, the materials can then be assigned to the faces of the geometry, for this, please refer to [Blender's documentation](https://docs.blender.org/manual/en/2.80/render/materials/assignment.html#edit-mode){target="_blank"}.
 
 Next, the acoustic properties of the materials need to be defined.
-For this, a material file needs to be created, which is a simple `ini` file that contains the material specifications.
-Note, the file must have the file extension `.mat`.
+Through PELICAN, EGRET is able to use different material specification files.
+They can either be written manually or written via Python.
+For details please refer to the [PELICAN material documentation](https://ita.pages.rwth-aachen.de/ITAPropagationModels/api/materials.html){target="_blank"}.
+For templates, it is easiest to write a material specification file from PELICAN and then adapt it to the needs of the simulation.
+For example:
 
-The file should be structured as follows:
+```python
+import pelican.pelican_materials as pm
 
-```ini
-[Material]
-name = brick
-notes = Material generated from Allard-Champoux model with rho_0=1.204, c=343.0, sigma=10000000.0
-absorp = # 31 values for the absorption coefficient at the 1/3 octave bands, starting at 20 Hz, separated by commas
-scatter = # 31 values for the scattering coefficient at the 1/3 octave bands, starting at 20 Hz, separated by commas
-impedancereal = # 31 values for the real part of the acoustic impedance at the 1/3 octave bands, starting at 20 Hz, separated by commas
-impedanceimag = # 31 values for the imaginary part of the acoustic impedance at the 1/3 octave bands, starting at 20 Hz, separated by commas
+frequencies = [1000 * 2 ** (i - 5) for i in range(9)]
+absorption_coefficients = [1/i for i in range(1, 10)]
+
+material = pm.FrequencyDependentMaterial(frequencies=frequencies, absorption=absorption_coefficients)
+material.id = "my_material"
+
+pm.save("my_material.json", material)
 ```
-
-Note, that the `name` field is used to link the material specification to the material in Blender, so it must match the name of the material in Blender.
-The `absorp` field is used to define the absorption coefficient of the material, which is a value between 0 and 1 that defines how much sound is absorbed by the material.
-If `impedancereal` and `impedanceimag` are defined, the absorption coefficient is ignored and the impedance is used for the simulation.
-Currently, `scatter` is not used in the simulation, but it is included for completeness and future use.
-Examples of material files can be found in the resources of the examples.
 
 The material files can be collected in a folder, e.g., `materials`, and the path to this folder can be specified in the simulation configuration.
 
@@ -89,7 +86,7 @@ Once the path to the directivity files is specified, the directivity is automati
 ## Ambisonics
 
 EGRET is able to simulate ambisonic receivers with PELICAN versions 1.1.0 and higher.
-To use this feature, the [`PelicanConfig.receiver_config`](../reference/egret/simulation_engine.md#egret.simulation_engine.PelicanConfig.receiver_config) needs to be adapted.
+To use this feature, the [`PPE_Config.receiver_config`](https://ita.pages.rwth-aachen.de/ITAPropagationModels/api/config.html#pelican.pelican_config.PPE_Config.receiver_config){target="_blank"} needs to be adapted.
 Instead of the "`PassthroughConfig`", the "`AmbisonicsConfig`" needs to be used, which has the following parameters:
 
 - `order`: The order of the ambisonic receiver, which defines the number of channels in the output. The number of channels is given by $(\text{order} + 1)^2$. The channel ordering is ACN[^1].
@@ -99,16 +96,8 @@ In the python script, this could be defined as follows.
 In the configuration, not specified parameters are set to their default values.
 For example, the normalization is set to "SN3D"[^1] by default.
 
-```python  hl_lines="6-9"
-config = SimulationConfig()
-config.reflection_order = 2
-config.diffraction_order = 2
-config.combined_order = 2
-
-config.pelican_config.receiver_config = {  # type: ignore
-    "type": "AmbisonicsConfig",
-    "order": 2,
-}
+```python  hl_lines="7"
+--8<-- "src/egret/examples/hoa_example.py:28:34"
 ```
 
 For a full example of how to use the ambisonic receiver, please refer to the [example](../reference/egret/examples/hoa_example.md) in the examples section of the documentation.

@@ -9,6 +9,6 @@ python -m egret.examples
 
 Or, if egret is installed:
 ```
-egret - examples
+egret-examples
 ```
 """

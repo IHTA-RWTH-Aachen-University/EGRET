@@ -5,6 +5,7 @@ from pathlib import Path
 
 import matplotlib.pyplot as plt
 import pyfar as pf
+from pelican import pelican_config
 
 from egret.simulation_engine import SimulationConfig, SimulationEngine
 
@@ -33,7 +34,8 @@ def main():
     config.diffraction_order = 2
     config.combined_order = 2
 
-    config.pelican_config.combine_paths = False  # type: ignore
+    config.pelican_config = pelican_config.PPE_Config()
+    config.pelican_config.combine_paths = False
 
     working_dir = cwd / "egret_sep_path_example"
     engine = SimulationEngine(config=config, working_dir=working_dir)

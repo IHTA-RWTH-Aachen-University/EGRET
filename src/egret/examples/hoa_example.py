@@ -5,6 +5,7 @@ from pathlib import Path
 
 import matplotlib.pyplot as plt
 import pyfar as pf
+from pelican import pelican_config
 
 from egret.simulation_engine import SimulationConfig, SimulationEngine
 
@@ -29,13 +30,11 @@ def main():
     config.diffraction_order = 2
     config.combined_order = 2
 
-    config.pelican_config.receiver_config = {  # type: ignore
-        "type": "AmbisonicsConfig",
-        "order": 2,
-    }
+    config.pelican_config = pelican_config.PPE_Config()
+    config.pelican_config.receiver_config = pelican_config.AmbisonicsConfig(order=2)
 
     working_dir = cwd / "egret_hoa_example"
-    config.visualization_file = working_dir / "visualization.dae"  # type: ignore
+    config.visualization_file = working_dir / "visualization.dae"
     engine = SimulationEngine(config=config, working_dir=working_dir)
 
     input_file = file_directory / "resources" / "scene.blend"

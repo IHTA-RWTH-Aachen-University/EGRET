@@ -105,4 +105,4 @@ The cause of this is that the underlying assumption of the diffraction model are
 This can happen if the distance between two interaction points between two edges is smaller than a quarter of the wavelength.
 If this is the case, the diffraction model results in a very high diffraction coefficient, which leads to unplausibly high impulse response results.
 
-One option to mitigate this issue is to enable the [`limit_to_one`](https://git.rwth-aachen.de/ita/ITAPropagationModels/-/blob/master/idl/ppe_config.webidl?ref_type=heads#L119){target="_blank"} in the PELICAN configuration of the [`diffraction_config`](../reference/egret/simulation_engine.md#egret.simulation_engine.PelicanConfig.diffraction_config).
+One option to mitigate this issue is to enable the [`limit_to_one`](https://ita.pages.rwth-aachen.de/ITAPropagationModels/api/config.html#pelican.pelican_config.HOUTDDiffractionConfig.limit_to_one){target="_blank"} in the PELICAN configuration of the [`diffraction_config`](../reference/egret/simulation_engine.md#egret.simulation_engine.SimulationConfig.pelican_config).
