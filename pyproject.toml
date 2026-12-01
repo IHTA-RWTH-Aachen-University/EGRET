@@ -40,9 +40,9 @@ dev = [
 ]
 
 [project.urls]
-Homepage = "https://git.rwth-aachen.de/ihta/simulation/egret#readme"
-Issues = "https://git.rwth-aachen.de/ihta/simulation/egret/issues"
-Source = "https://git.rwth-aachen.de/ihta/simulation/egret"
+Homepage = "https://github.com/IHTA-RWTH-Aachen-University/EGRET#readme"
+Issues = "https://github.com/IHTA-RWTH-Aachen-University/EGRET/issues"
+Source = "https://github.com/IHTA-RWTH-Aachen-University/EGRET"
 
 [project.scripts]
 egret-examples = "egret.examples.__main__:main"
