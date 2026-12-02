@@ -236,10 +236,14 @@ jobs:
     # Fork PRs get the site artifact, but cannot publish HTML to our Pages site.
     if: >-
       ${{
-        github.event_name == 'push' ||
+        !cancelled() &&
+        needs.doc-build.result == 'success' &&
         (
-          github.event_name == 'pull_request' &&
-          github.event.pull_request.head.repo.full_name == github.repository
+          github.event_name == 'push' ||
+          (
+            github.event_name == 'pull_request' &&
+            github.event.pull_request.head.repo.full_name == github.repository
+          )
         )
       }}
     runs-on: ubuntu-latest
