@@ -23,7 +23,6 @@ jobs:
           fetch-depth: 0
 
       - name: Check CHANGELOG.md
-        continue-on-error: true # GitLab's allow_failure: true
         env:
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
         run: |
