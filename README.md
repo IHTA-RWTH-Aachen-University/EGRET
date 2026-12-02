@@ -2,8 +2,8 @@
 
 **E**ngine for **G**eometric **R**eflection and **E**dge diffraction **T**ransfer
 
-![pipeline](https://git.rwth-aachen.de/ihta/simulation/egret/badges/main/pipeline.svg)
-![coverage](https://git.rwth-aachen.de/ihta/simulation/egret/badges/main/coverage.svg)
+![Tests](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/IHTA-RWTH-Aachen-University/EGRET/refs/heads/badges/ci/tests.json)
+![Coverage](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/IHTA-RWTH-Aachen-University/EGRET/refs/heads/badges/ci/coverage.json)
 ![doc-coverage](https://ihta.pages.rwth-aachen.de/simulation/egret/docstr_coverage_badge.svg)
 [![Hatch project](https://img.shields.io/badge/%F0%9F%A5%9A-Hatch-4051b5.svg)](https://github.com/pypa/hatch)
 [![linting - Ruff](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/astral-sh/ruff/main/assets/badge/v2.json)](https://github.com/astral-sh/ruff)
