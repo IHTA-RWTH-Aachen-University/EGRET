@@ -85,9 +85,8 @@ jobs:
     if: >-
       ${{
         (github.event_name == 'push' && github.ref == 'refs/heads/main') ||
-        (github.event_name == 'pull_request')
+        (github.event_name == 'pull_request' && needs.paths-filter.outputs.code == 'true')
       }}
-    # && needs.paths-filter.outputs.code == 'true'
     runs-on: ${{ matrix.os }}
     strategy:
       fail-fast: false
