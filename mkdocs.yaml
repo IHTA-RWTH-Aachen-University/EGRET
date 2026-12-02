@@ -1,4 +1,5 @@
 site_name: EGRET
+site_url: !ENV [SITE_URL, "https://ihta-rwth-aachen-university.github.io/EGRET/"]
 
 theme:
   name: material
@@ -13,7 +14,7 @@ theme:
   logo: assets/egret.svg
   favicon: assets/egret.svg
   icon:
-    repo: fontawesome/brands/gitlab
+    repo: fontawesome/brands/github
 
 extra_css:
   - css/custom.css
@@ -30,12 +31,15 @@ extra:
     - icon: fontawesome/solid/globe
       link: http://www.akustik.rwth-aachen.de
       name: IHTA website
+    - icon: fontawesome/brands/github
+      link: https://github.com/IHTA-RWTH-Aachen-University
+      name: IHTA github repositories
     - icon: fontawesome/brands/gitlab
-      link: https://git.rwth-aachen.de/ihta/simulation/egret
+      link: https://gitlab.git.nrw/rwth-ihta
       name: IHTA gitlab repositories
 
 repo_name: EGRET
-repo_url: https://git.rwth-aachen.de/ihta/simulation/egret
+repo_url: https://github.com/IHTA-RWTH-Aachen-University/EGRET
 
 nav:
   - Home:

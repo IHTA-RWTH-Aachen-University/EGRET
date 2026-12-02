@@ -1,0 +1,635 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches:
+      - main
+      - develop
+    tags:
+      - 'v*'
+
+permissions:
+  contents: read
+  pull-requests: read
+
+jobs:
+  changelog-updated:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Check CHANGELOG.md
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          if git diff --quiet "$BASE_SHA" HEAD -- CHANGELOG.md; then
+            echo "::warning::CHANGELOG.md was not updated"
+            exit 1
+          else
+            result=$?
+            if [ "$result" -ne 1 ]; then exit "$result"; fi
+            echo "CHANGELOG.md was updated"
+          fi
+
+  format:
+    runs-on: windows-latest # This can/should be changed to ubuntu-latest once linux support is released in pigeon and pelican
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.11'
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install pipx
+          pipx install fyn
+      - run: fyn run ruff format --check .
+
+  lint:
+    runs-on: windows-latest # This can/should be changed to ubuntu-latest once linux support is released in pigeon and pelican
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.11'
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install pipx
+          pipx install fyn
+      - run: fyn run ruff check .
+
+  paths-filter:
+    runs-on: ubuntu-latest
+    outputs:
+      code: ${{ steps.filter.outputs.code }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check whether tests are needed for this PR
+        if: github.event_name == 'pull_request'
+        id: filter
+        uses: dorny/paths-filter@v4
+        with:
+          filters: |
+            code:
+              - 'src/**'
+              - 'tests/**'
+
+  test-and-coverage:
+    needs: [format, lint, paths-filter]
+    if: >-
+      ${{
+        (github.event_name == 'push' && github.ref == 'refs/heads/main') ||
+        (github.event_name == 'pull_request' && needs.paths-filter.outputs.code == 'true')
+      }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+          os: [windows-latest] # add ubuntu-latest once linux support is released in pigeon and pelican
+
+    defaults:
+      run:
+        shell: bash
+
+    permissions:
+      contents: read
+      checks: write
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Ensure test artifact bundle exists
+        run: printf 'Test artifact bundle\n' > test-artifact-marker.txt
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.11'
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install pipx
+          pipx install fyn
+
+      - name: Run tests
+        id: pytest
+        run: fyn run coverage run -m pytest --junitxml=report.xml tests
+
+      - name: Generate coverage reports
+        if: ${{ !cancelled() && steps.pytest.outcome != 'skipped' }}
+        run: |
+          fyn run coverage report | tee coverage-summary.txt
+          fyn run coverage xml -o coverage.xml
+
+          {
+            echo '## Test coverage'
+            echo '```text'
+            cat coverage-summary.txt
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Publish JUnit test report
+        if: >-
+          ${{
+            !cancelled() &&
+            steps.pytest.outcome != 'skipped' &&
+            (
+              github.event_name != 'pull_request' ||
+              github.event.pull_request.head.repo.full_name == github.repository
+            )
+          }}
+        uses: dorny/test-reporter@v3
+        with:
+          name: Python tests (${{ matrix.os }})
+          path: report.xml
+          reporter: java-junit
+          fail-on-error: false
+
+      - name: Upload test artifacts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-artifacts-${{ matrix.os }}
+          path: |
+            report.xml
+            coverage.xml
+            plots/
+            test-artifact-marker.txt
+          if-no-files-found: warn
+          retention-days: 7
+
+  badges:
+    needs: test-and-coverage
+    if: >-
+      ${{
+        !cancelled() &&
+        needs.test-and-coverage.result != 'skipped' &&
+        github.event_name == 'push' &&
+        github.ref == 'refs/heads/main'
+      }}
+    runs-on: ubuntu-latest
+
+    concurrency:
+      group: ci-badges
+      cancel-in-progress: false
+
+    permissions:
+      contents: write
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: true
+
+      - name: Prepare badges branch
+        run: |
+          git config user.name "${{ github.actor }}"
+          git config user.email "${{ github.actor }}@users.noreply.github.com"
+
+          if git ls-remote --exit-code --heads origin badges >/dev/null; then
+            git fetch origin badges
+            git checkout -B badges origin/badges
+          else
+            result=$?
+            [ "$result" -eq 2 ] || exit "$result"
+            git checkout --orphan badges
+            git rm -r -f --ignore-unmatch .
+          fi
+
+      - name: Download test and coverage artifacts
+        uses: actions/download-artifact@v4
+        with:
+          pattern: test-artifacts-*
+          path: collected-artifacts
+          merge-multiple: false
+
+      - name: Compute test and coverage badge payloads
+        run: |
+          python3 - <<'PY'
+          import glob
+          import json
+          import os
+          import xml.etree.ElementTree as ET
+
+          junit_files = glob.glob("collected-artifacts/**/report.xml", recursive=True)
+          coverage_files = glob.glob("collected-artifacts/**/coverage.xml", recursive=True)
+
+          total_tests = 0
+          failures = 0
+          for junit_file in junit_files:
+              root = ET.parse(junit_file).getroot()
+              suites = [root] if root.tag == "testsuite" else root.findall("testsuite")
+              for suite in suites:
+                  total_tests += int(suite.attrib.get("tests", 0))
+                  failures += int(suite.attrib.get("failures", 0))
+                  failures += int(suite.attrib.get("errors", 0))
+
+          tests_passed = bool(junit_files) and total_tests > 0 and failures == 0
+          if tests_passed:
+              tests_message = f"passing ({total_tests}/{total_tests})"
+          elif junit_files:
+              tests_message = f"failing ({failures} failed)"
+          else:
+              tests_message = "no results"
+          tests_badge = {
+              "schemaVersion": 1,
+              "label": "tests",
+              "message": tests_message,
+              "color": "brightgreen" if tests_passed else "red",
+          }
+
+          coverage_rates = []
+          for coverage_file in coverage_files:
+              root = ET.parse(coverage_file).getroot()
+              line_rate = root.attrib.get("line-rate")
+              if line_rate is not None:
+                  coverage_rates.append(float(line_rate) * 100.0)
+
+          average_coverage = (
+              sum(coverage_rates) / len(coverage_rates) if coverage_rates else None
+          )
+          if average_coverage is None:
+              coverage_badge = {
+                  "schemaVersion": 1,
+                  "label": "coverage",
+                  "message": "n/a",
+                  "color": "lightgrey",
+              }
+          else:
+              if average_coverage >= 85:
+                  coverage_color = "brightgreen"
+              elif average_coverage >= 70:
+                  coverage_color = "yellow"
+              elif average_coverage >= 50:
+                  coverage_color = "orange"
+              else:
+                  coverage_color = "red"
+              coverage_badge = {
+                  "schemaVersion": 1,
+                  "label": "coverage",
+                  "message": f"{average_coverage:.1f}%",
+                  "color": coverage_color,
+              }
+
+          os.makedirs("ci", exist_ok=True)
+          with open("ci/tests.json", "w", encoding="utf-8") as file:
+              json.dump(tests_badge, file, indent=2)
+          with open("ci/coverage.json", "w", encoding="utf-8") as file:
+              json.dump(coverage_badge, file, indent=2)
+          PY
+
+      - name: Push badge JSON files
+        run: |
+          git add ci/tests.json ci/coverage.json
+          git commit -m "Update CI badges" --allow-empty
+          git push origin badges
+
+  doc-build:
+    needs: [format, lint, test-and-coverage]
+    # A docs-only PR skips tests, but must still be able to build docs.
+    if: >-
+      ${{
+        !cancelled() &&
+        (
+          github.event_name == 'pull_request' ||
+          (
+            github.event_name == 'push' &&
+            github.ref == format(
+              'refs/heads/{0}',
+              github.event.repository.default_branch
+            )
+          )
+        ) &&
+        needs.format.result == 'success' &&
+        needs.lint.result == 'success' &&
+        (
+          needs.test-and-coverage.result == 'success' ||
+          needs.test-and-coverage.result == 'skipped'
+        )
+      }}
+    runs-on: windows-latest # This can/should be changed to ubuntu-latest once linux support is released in pigeon and pelican
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.11'
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install pipx
+          pipx install fyn
+
+      - name: Build documentation
+        env:
+          DOCS_BASE_URL: ${{ vars.DOCS_BASE_URL }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: |
+          set -euo pipefail
+          : "${DOCS_BASE_URL:?Set the DOCS_BASE_URL repository variable}"
+
+          export SITE_URL="${DOCS_BASE_URL%/}/"
+          if [ "$GITHUB_EVENT_NAME" = pull_request ]; then
+            export SITE_URL="${SITE_URL}pr/${PR_NUMBER}/"
+          fi
+
+          fyn run --group docs docstr-coverage src/egret -b docs --skip-init \
+            | tee docstr-coverage.log
+          fyn run --group docs mkdocs build --no-directory-urls
+          test -f site/index.html
+
+          {
+            echo '## Documentation coverage'
+            grep 'Total coverage:' docstr-coverage.log | tail -1 || true
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: site
+          path: site/
+          if-no-files-found: error
+          retention-days: 14
+
+  pages:
+    needs: doc-build
+    # Fork PRs get the site artifact, but cannot publish HTML to our Pages site.
+    if: >-
+      ${{
+        !cancelled() &&
+        needs.doc-build.result == 'success' &&
+        (
+          github.event_name == 'push' ||
+          (
+            github.event_name == 'pull_request' &&
+            github.event.pull_request.head.repo.full_name == github.repository
+          )
+        )
+      }}
+    runs-on: ubuntu-latest
+
+    concurrency:
+      group: docs-pages
+      cancel-in-progress: false
+
+    permissions:
+      contents: write
+      pages: write
+      id-token: write
+      pull-requests: write
+
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+
+    steps:
+      # Deliberately check out the default branch, not PR code.
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+
+      - name: Skip superseded builds and outdated PRs
+        id: current
+        env:
+          SOURCE_EVENT: ${{ github.event_name }}
+          SOURCE_SHA: ${{ github.sha }}
+          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          publish=true
+
+          if [ "$SOURCE_EVENT" = push ]; then
+            git fetch --quiet origin "refs/heads/$DEFAULT_BRANCH"
+            if [ "$(git rev-parse FETCH_HEAD)" != "$SOURCE_SHA" ]; then
+              publish=false
+            fi
+          else
+            details="$(gh api "repos/$GITHUB_REPOSITORY/pulls/$PR_NUMBER" \
+              --jq '[.state, .head.sha, .head.repo.full_name] | @tsv')"
+            IFS=$'\t' read -r state head_sha head_repo <<< "$details"
+
+            if [ "$state" != open ] ||
+               [ "$head_sha" != "$PR_HEAD_SHA" ] ||
+               [ "$head_repo" != "$GITHUB_REPOSITORY" ]; then
+              publish=false
+            fi
+          fi
+
+          echo "publish=$publish" >> "$GITHUB_OUTPUT"
+
+      - name: Download built site
+        if: steps.current.outputs.publish == 'true'
+        uses: actions/download-artifact@v4
+        with:
+          name: site
+          path: ${{ runner.temp }}/incoming
+
+      - name: Assemble production site and PR previews
+        if: steps.current.outputs.publish == 'true'
+        env:
+          SOURCE_EVENT: ${{ github.event_name }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: |
+          set -euo pipefail
+
+          root="$RUNNER_TEMP/pages-data"
+          incoming="$RUNNER_TEMP/incoming"
+          test -f "$incoming/index.html"
+
+          git config user.name "${{ github.actor }}"
+          git config user.email "${{ github.actor }}@users.noreply.github.com"
+
+          # Persist the assembled site on a branch so each deployment
+          # retains the other PR previews and the production site.
+          if git ls-remote --exit-code --heads origin docs-pages-data >/dev/null; then
+            git fetch --quiet --depth=1 origin docs-pages-data
+            git worktree add -B docs-pages-data "$root" FETCH_HEAD
+          else
+            result=$?
+            [ "$result" -eq 2 ] || exit "$result"
+            git worktree add --detach "$root" HEAD
+            git -C "$root" checkout --orphan docs-pages-data
+            git -C "$root" rm -r -f --ignore-unmatch .
+          fi
+
+          if [ "$SOURCE_EVENT" = push ]; then
+            # Replace production, retaining all PR previews.
+            rsync -a --delete \
+              --exclude='/.git' \
+              --exclude='/pr/' \
+              "$incoming/" "$root/"
+          else
+            [[ "$PR_NUMBER" =~ ^[1-9][0-9]*$ ]]
+            mkdir -p "$root/pr/$PR_NUMBER"
+            rsync -a --delete \
+              "$incoming/" "$root/pr/$PR_NUMBER/"
+          fi
+
+          touch "$root/.nojekyll"
+          git -C "$root" add -A
+          if ! git -C "$root" diff --cached --quiet; then
+            git -C "$root" commit -m "Publish docs from run $GITHUB_RUN_ID"
+            git -C "$root" push origin HEAD:docs-pages-data
+          fi
+
+          mkdir -p "$RUNNER_TEMP/pages-upload"
+          rsync -a --delete --exclude='/.git' \
+            "$root/" "$RUNNER_TEMP/pages-upload/"
+
+      - if: steps.current.outputs.publish == 'true'
+        uses: actions/configure-pages@v5
+
+      - if: steps.current.outputs.publish == 'true'
+        uses: actions/upload-pages-artifact@v4
+        with:
+          path: ${{ runner.temp }}/pages-upload
+
+      - name: Deploy GitHub Pages
+        if: steps.current.outputs.publish == 'true'
+        id: deploy
+        uses: actions/deploy-pages@v4
+
+      - name: Post preview link on PR
+        if: >-
+          ${{
+            steps.current.outputs.publish == 'true' &&
+            github.event_name == 'pull_request'
+          }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          PAGE_URL: ${{ steps.deploy.outputs.page_url }}
+        run: |
+          set -euo pipefail
+
+          body="<!-- docs-preview -->
+          Docs preview: ${PAGE_URL%/}/pr/${PR_NUMBER}/"
+
+          ids="$(gh api --paginate \
+            "repos/$GITHUB_REPOSITORY/issues/$PR_NUMBER/comments" \
+            --jq '.[] | select(.user.login == "github-actions[bot]" and (.body | startswith("<!-- docs-preview -->"))) | .id')"
+          id="${ids%%$'\n'*}"
+
+          if [ -n "$id" ]; then
+            gh api -X PATCH \
+              "repos/$GITHUB_REPOSITORY/issues/comments/$id" \
+              -f body="$body" >/dev/null
+          else
+            gh api -X POST \
+              "repos/$GITHUB_REPOSITORY/issues/$PR_NUMBER/comments" \
+              -f body="$body" >/dev/null
+          fi
+
+  build-wheel:
+    needs: [format, lint]
+    if: github.event_name == 'push' && github.ref_type == 'tag'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.11'
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install pipx
+          pipx install fyn
+
+      - name: Validate release tag
+        run: |
+          if [[ ! "$GITHUB_REF_NAME" =~ ^v[0-9]+\.[0-9]+\.[0-9]+(-rc[0-9]+)?$ ]]; then
+            echo "::error::Not a release tag: $GITHUB_REF_NAME"
+            exit 1
+          fi
+
+      - name: Build distributions
+        run: fyn build
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dist
+          path: dist/
+          if-no-files-found: error
+
+  publish:
+    needs: build-wheel
+    runs-on: ubuntu-latest
+    environment: release
+    steps:
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.11'
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install pipx
+          pipx install fyn
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: dist
+          path: dist/
+
+      - name: Publish to Python package registry
+        env:
+          IHTA_PKG_REGISTRY: ${{ vars.IHTA_PKG_REGISTRY }}
+          UV_PUBLISH_TOKEN: ${{ secrets.PUBLISH_TOKEN }}
+        run: |
+          : "${IHTA_PKG_REGISTRY:?Set IHTA_PKG_REGISTRY}"
+          : "${UV_PUBLISH_TOKEN:?Set PUBLISH_TOKEN}"
+          fyn publish --publish-url "$IHTA_PKG_REGISTRY" dist/*
+
+  zenodo:
+    needs: build-wheel
+    runs-on: ubuntu-latest
+    environment: release
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.11'
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install pipx
+          pipx install fyn
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: dist
+          path: dist/
+
+      - name: Publish to Zenodo
+        env:
+          ZENODO_TOKEN: ${{ secrets.ZENODO_TOKEN }}
+        run: |
+          : "${ZENODO_TOKEN:?Set ZENODO_TOKEN}"
+          shopt -s nullglob
+          files=(dist/egret*)
+          if [ "${#files[@]}" -eq 0 ]; then
+            echo "::error::No dist/egret* files found"
+            exit 1
+          fi
+          fyn run scripts/zenodo_publish.py \
+            --repository zenodo \
+            --metadata .zenodo.json \
+            --clear-existing-files \
+            "${files[@]}"

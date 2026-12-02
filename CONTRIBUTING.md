@@ -27,7 +27,7 @@ Before contributing, please take a moment to review the following guidelines:
 
 ## Reporting Issues
 
-If you encounter a bug or have a feature request, please open an issue on our [repository](https://git.rwth-aachen.de/ihta/simulation/egret).
+If you encounter a bug or have a feature request, please open an issue on our [repository](https://github.com/IHTA-RWTH-Aachen-University/EGRET).
 Provide detailed information about the issue, including steps to reproduce it if applicable.
 
 ## Code of Conduct

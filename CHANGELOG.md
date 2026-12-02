@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- Migrate to GitHub Actions (#13)
+
 ### Fixed
 
 - Examples and documentation were missing changes due to PELCIAN updates (!8)

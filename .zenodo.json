@@ -34,7 +34,7 @@
             }
         ],
         "custom": {
-            "code:codeRepository": "https://git.rwth-aachen.de/ihta/simulation/egret"
+            "code:codeRepository": "https://github.com/IHTA-RWTH-Aachen-University/EGRET"
         }
     }
 }
