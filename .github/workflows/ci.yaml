@@ -36,7 +36,7 @@ jobs:
           fi
 
   format:
-    runs-on: ubuntu-latest
+    runs-on: windows-latest # This can/should be changed to ubuntu-latest once linux support is released in pigeon and pelican
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v7
@@ -50,7 +50,7 @@ jobs:
       - run: fyn run ruff format --check .
 
   lint:
-    runs-on: ubuntu-latest
+    runs-on: windows-latest # This can/should be changed to ubuntu-latest once linux support is released in pigeon and pelican
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v7
@@ -183,7 +183,7 @@ jobs:
           needs.test-and-coverage.result == 'skipped'
         )
       }}
-    runs-on: windows-latest
+    runs-on: windows-latest # This can/should be changed to ubuntu-latest once linux support is released in pigeon and pelican
     defaults:
       run:
         shell: bash
