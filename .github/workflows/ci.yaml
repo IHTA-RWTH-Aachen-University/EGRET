@@ -104,6 +104,9 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - name: Ensure test artifact bundle exists
+        run: printf 'Test artifact bundle\n' > test-artifact-marker.txt
+
       - uses: actions/setup-python@v7
         with:
           python-version: '3.11'
@@ -157,8 +160,136 @@ jobs:
             report.xml
             coverage.xml
             plots/
+            test-artifact-marker.txt
           if-no-files-found: warn
           retention-days: 7
+
+  badges:
+    needs: test-and-coverage
+    if: >-
+      ${{
+        !cancelled() &&
+        needs.test-and-coverage.result != 'skipped' &&
+        github.event_name == 'push' &&
+        github.ref == 'refs/heads/main'
+      }}
+    runs-on: ubuntu-latest
+
+    concurrency:
+      group: ci-badges
+      cancel-in-progress: false
+
+    permissions:
+      contents: write
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: true
+
+      - name: Prepare badges branch
+        run: |
+          git config user.name "${{ github.actor }}"
+          git config user.email "${{ github.actor }}@users.noreply.github.com"
+
+          if git ls-remote --exit-code --heads origin badges >/dev/null; then
+            git fetch origin badges
+            git checkout -B badges origin/badges
+          else
+            result=$?
+            [ "$result" -eq 2 ] || exit "$result"
+            git checkout --orphan badges
+            git rm -r -f --ignore-unmatch .
+          fi
+
+      - name: Download test and coverage artifacts
+        uses: actions/download-artifact@v4
+        with:
+          pattern: test-artifacts-*
+          path: collected-artifacts
+          merge-multiple: false
+
+      - name: Compute test and coverage badge payloads
+        run: |
+          python3 - <<'PY'
+          import glob
+          import json
+          import os
+          import xml.etree.ElementTree as ET
+
+          junit_files = glob.glob("collected-artifacts/**/report.xml", recursive=True)
+          coverage_files = glob.glob("collected-artifacts/**/coverage.xml", recursive=True)
+
+          total_tests = 0
+          failures = 0
+          for junit_file in junit_files:
+              root = ET.parse(junit_file).getroot()
+              suites = [root] if root.tag == "testsuite" else root.findall("testsuite")
+              for suite in suites:
+                  total_tests += int(suite.attrib.get("tests", 0))
+                  failures += int(suite.attrib.get("failures", 0))
+                  failures += int(suite.attrib.get("errors", 0))
+
+          tests_passed = bool(junit_files) and total_tests > 0 and failures == 0
+          if tests_passed:
+              tests_message = f"passing ({total_tests}/{total_tests})"
+          elif junit_files:
+              tests_message = f"failing ({failures} failed)"
+          else:
+              tests_message = "no results"
+          tests_badge = {
+              "schemaVersion": 1,
+              "label": "tests",
+              "message": tests_message,
+              "color": "brightgreen" if tests_passed else "red",
+          }
+
+          coverage_rates = []
+          for coverage_file in coverage_files:
+              root = ET.parse(coverage_file).getroot()
+              line_rate = root.attrib.get("line-rate")
+              if line_rate is not None:
+                  coverage_rates.append(float(line_rate) * 100.0)
+
+          average_coverage = (
+              sum(coverage_rates) / len(coverage_rates) if coverage_rates else None
+          )
+          if average_coverage is None:
+              coverage_badge = {
+                  "schemaVersion": 1,
+                  "label": "coverage",
+                  "message": "n/a",
+                  "color": "lightgrey",
+              }
+          else:
+              if average_coverage >= 85:
+                  coverage_color = "brightgreen"
+              elif average_coverage >= 70:
+                  coverage_color = "yellow"
+              elif average_coverage >= 50:
+                  coverage_color = "orange"
+              else:
+                  coverage_color = "red"
+              coverage_badge = {
+                  "schemaVersion": 1,
+                  "label": "coverage",
+                  "message": f"{average_coverage:.1f}%",
+                  "color": coverage_color,
+              }
+
+          os.makedirs("ci", exist_ok=True)
+          with open("ci/tests.json", "w", encoding="utf-8") as file:
+              json.dump(tests_badge, file, indent=2)
+          with open("ci/coverage.json", "w", encoding="utf-8") as file:
+              json.dump(coverage_badge, file, indent=2)
+          PY
+
+      - name: Push badge JSON files
+        run: |
+          git add ci/tests.json ci/coverage.json
+          git commit -m "Update CI badges" --allow-empty
+          git push origin badges
 
   doc-build:
     needs: [format, lint, test-and-coverage]
